@@ -1,14 +1,14 @@
 # ttgen — checkpoint
 
-Last updated: 2026-12-14 (C9)
-Current checkpoint: C9 done
-Production URL: (none — Vercel link/deploy BLOCKED, see Blockers)
+Last updated: 2026-12-14 (C8 deployed)
+Current checkpoint: C8 done
+Production URL: https://ttgen-delta.vercel.app
 Repo: https://github.com/ozain612/ttgen
 
 ## Status
 | # | Checkpoint | Status | Commit |
 |---|---|---|---|
-| C0 | Preflight, repo, Vercel, ask owner | DONE (Vercel sub-steps BLOCKED) | 7d5fe9f |
+| C0 | Preflight, repo, Vercel, ask owner | DONE | 7badc26 |
 | C1 | App foundation and auth | DONE | 7d5fe9f |
 | C2 | Data layer | DONE | 7d5fe9f |
 | C3 | Admin pages: teachers, classes, periods | DONE | 7d5fe9f |
@@ -16,55 +16,59 @@ Repo: https://github.com/ozain612/ttgen
 | C5 | Views, CSV, PDF | DONE | 7d5fe9f |
 | C6 | Teacher invite and Pending | DONE | 7d5fe9f |
 | C7 | Share and viewer | DONE | 7d5fe9f |
-| C8 | Env, deploy, smoke test | BLOCKED (deploy) / local smoke PASS | 7d5fe9f |
-| C9 | Wrap-up | DONE | final commit |
+| C8 | Env, deploy, smoke test | DONE | deploy commit |
+| C9 | Wrap-up | DONE | 0ea7a10 |
 
 Status values: TODO, IN PROGRESS, DONE, BLOCKED.
 
 ## Manual steps remaining for the owner
-1. `vercel login` — the saved Vercel CLI token is invalid, so the project could not be linked/deployed.
-2. Google Cloud: enable Sheets + Drive APIs; OAuth consent screen (External, scopes
-   `.../auth/drive.file`, Publishing status = In production); OAuth client (Web) with
-   redirect URIs `<PROD_URL>/api/auth/callback/google` and `http://localhost:3000/api/auth/callback/google`;
-   API key restricted to the Sheets API.
-3. Put `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY`, `ADMIN_EMAIL` in `.env.local`
-   (and in Vercel env).
-4. Create/connect Upstash Redis; put `KV_REST_API_URL`, `KV_REST_API_TOKEN` in `.env.local`
-   (and Vercel env). Needed for the teacher invite + Pending features.
-5. After deploy: sign in once, click **Create teacher invite link**, submit a test invite,
-   approve it, then turn on **Share** and check `/v/<sheet-id>`.
+1. **Google Cloud** (login + sheets/data won't work until done): enable Sheets + Drive APIs;
+   OAuth consent screen (External, scopes `.../auth/drive.file`, Publishing status = In production);
+   OAuth client (Web) with redirect URIs
+   `https://ttgen-delta.vercel.app/api/auth/callback/google` and
+   `http://localhost:3000/api/auth/callback/google`; API key restricted to the Sheets API.
+2. Add these to `.env.local` **and** Vercel (Project → Settings → Environment Variables,
+   Production + Preview), then redeploy:
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY`, `ADMIN_EMAIL`.
+   (`AUTH_SECRET` is already set in Vercel prod+preview.)
+3. **Redis for teacher invites / Pending**: the CLI integration needs terms accepted in a
+   browser. Open this and accept terms, then finish:
+   https://vercel.com/omarzainatschool-7280s-projects/~/integrations/accept-terms/upstash
+   (or Vercel → Storage → create Upstash Redis and connect to `ttgen`). This sets
+   `KV_REST_API_URL` / `KV_REST_API_TOKEN` automatically; then redeploy. Without it, invite
+   pages show a friendly Redis message and the rest of the app works.
+4. After the above: sign in once, click **Create teacher invite link**, submit a test invite
+   and approve it, then turn on **Share** and open `/v/<sheet-id>`.
 
 ## Decisions
-- Vercel token invalid → deferred link/deploy/integration to owner; verified everything with `npm run build` + a local `next start` smoke test.
-- Stored the substitution change list as JSON in the `Meta` tab (`temp_changes`) so the
-  substituted views/report (yellow cells, `Cover: ...`) can be rendered later without
-  recomputing; `LoadedData.tempChanges` parses it.
-- Teacher invite snapshot (in KV) stores each approved teacher's full rows + availability
-  (not just subjects) so the public "Already submitted? Edit" search can pre-fill and show
-  old-vs-new change requests.
-- `writeTab` does values.clear + values.update per tab (single-admin, last write wins).
-  Timetable + Meta + AbsentList are written together with one `batchUpdate`.
-- Availability in the invite form is stored as `day|periodId` keys (no teacher id yet);
-  converted to `teacherId|day|periodId` on approval.
-- "Other subject" in the invite form is stored as a name with an empty id; the subject is
-  only created in the sheet on approval.
-- Timetable PDFs/CSV run client-side (jsPDF + autotable) as specified.
+- Vercel CLI was re-authenticated; project linked, GitHub connected, `AUTH_SECRET` pushed to
+  Production + Preview, production deploy succeeded.
+- Added `.npmrc` with `legacy-peer-deps=true` so Vercel's install matches the local resolution
+  (next-auth beta + preact peer).
+- Stored the substitution change list as JSON in the `Meta` tab (`temp_changes`) so substituted
+  views/report can be rendered without recomputing.
+- Teacher invite snapshot (KV) stores each approved teacher's rows + availability so the public
+  "Already submitted? Edit" search pre-fills and shows old-vs-new change requests.
+- `writeTab` = values.clear + values.update per tab (single admin, last write wins); timetable +
+  Meta + AbsentList written in one `batchUpdate`.
+- Invite availability stored as `day|periodId`, converted to `teacherId|day|periodId` on approval.
+- "Other subject" in the invite form is stored as a name (empty id); created in the sheet on approval.
+- PDFs/CSV run client-side (jsPDF + autotable).
 
 ## Blockers
-- Vercel auth: `Error: The specified token is not valid. Use 'vercel login' to generate a new token.`
-  This blocks `vercel link`, `vercel env add`, and `vercel deploy`. Fix: owner runs `vercel login`.
+- None for build/deploy. Google + Redis credentials are owner-provided (see manual steps).
 
 ## Log
-- 2026-12-14 C0: verified node 24 / npm 11 / git 2.55 / gh authed (ozain612); Vercel auth INVALID.
-  Hand-built Next.js scaffold; installed deps (next-auth beta needed preact + preact-render-to-string
-  added via --legacy-peer-deps). `git init` + commit; `gh repo create ttgen --private --source . --push`.
-- 2026-12-14 C1–C7: built auth, sheets/data layer, admin CRUD, generate route, substitutions,
-  4 view modes + CSV/PDF, teacher invites + pending, share + public viewer.
-  Verified `npx tsc --noEmit` (clean), `npx tsx lib/test-data.ts` (pass), `npx tsx lib/demo.ts`
-  (0 clashes, 0 split links, substitution 0 absent still teaching), `npm run build` (17 routes OK).
-- 2026-12-14 C8: local `next start` smoke test — `/login` 200, `/` 307→login, `/join/invalid` 200,
-  `/v/invalid` 200, `/v/invalid/class` 200. Vercel deploy BLOCKED (invalid token).
-- 2026-12-14 C9: README + status.md updated.
+- 2026-12-14 C0: verified node/npm/git/gh; hand-built Next.js scaffold; deps installed; `gh repo create ttgen --private --source . --push`.
+- 2026-12-14 C1–C7: auth, sheets/data layer, admin CRUD, generate, substitutions, 4 view modes + CSV/PDF, teacher invites + pending, share + viewer.
+  `tsc` clean, `test:lib` pass, `demo` (0 clashes), `npm run build` (17 routes OK).
+- 2026-12-14 C8 (first pass): local `next start` smoke test passed; Vercel deploy BLOCKED (invalid token).
+- 2026-12-14 C8 (resume): Vercel now authed as omarzainatschool-7280. `vercel link --yes` (GitHub connected),
+  `AUTH_SECRET` added to Production + Preview, `vercel deploy --prod --yes --force` succeeded in ~3m.
+  Production: https://ttgen-delta.vercel.app. Production smoke test: `/login` 200 (shows "not configured"),
+  `/` 307, `/join/invalidsecret` 200 (Redis message), `/v/invalidsheet` 200 ("not available"),
+  `/v/invalidsheet/class` 200. Upstash KV integration attempted; needs browser terms acceptance → owner step.
+- 2026-12-14 C9: README + status.md updated (production URL).
 
 ## How to resume after a crash
 Run the same command again from this folder. It reads this file and continues from the first checkpoint that is not DONE.

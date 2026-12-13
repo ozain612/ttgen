@@ -4,10 +4,11 @@ _Last updated: 2026-12-14_
 
 ## Summary
 
-The web app is built. All screens from `ui.md` exist, wired to Google Sheets and the
-ported scheduler. It builds and typechecks cleanly and passes a local production smoke
-test. **Deployment is blocked on the owner running `vercel login`** (the saved Vercel
-CLI token was invalid), and Google/Redis credentials still need to be filled in.
+The web app is built and **deployed** at **https://ttgen-delta.vercel.app**. All screens
+from `ui.md` exist, wired to Google Sheets and the ported scheduler. It builds and
+typechecks cleanly and passes a local and a production smoke test. Google and Redis
+credentials still need to be supplied by the owner; until then the login page shows a
+"not configured" notice and invite pages show a friendly Redis message.
 
 ## Done
 
@@ -33,19 +34,21 @@ CLI token was invalid), and Google/Redis credentials still need to be filled in.
 
 ## Not done / blocked
 
-- **Vercel project link + deploy + env push**: blocked — `vercel whoami` reported an
-  invalid token. Owner must run `vercel login`.
-- No live Google/Redis credentials yet, so real end-to-end runs (real sheet, real
-  invites) were not exercised; they use the same code paths that pass the local build.
+- Google OAuth client + API key and Upstash Redis credentials are still empty, so a real
+  end-to-end run (real sheet, real invites) has not been exercised. The code paths are the
+  ones that build and pass the smoke test.
+- Upstash KV could not be created from the CLI (it requires accepting terms in a browser).
 
 ## Needed from the owner
 
-1. `vercel login` (then the project can be linked/deployed).
-2. Google Cloud: enable Sheets + Drive APIs, OAuth client (redirect URIs), API key.
-3. Put `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY`, `ADMIN_EMAIL`
-   in `.env.local` (and in Vercel env).
-4. Create/connect Upstash Redis and put `KV_REST_API_URL` / `KV_REST_API_TOKEN` (for invites).
-5. Sign in once, then click **Create teacher invite link** and test an invite + share link.
+1. Google Cloud: enable Sheets + Drive APIs, OAuth client (redirect URIs for
+   `https://ttgen-delta.vercel.app/api/auth/callback/google` and `http://localhost:3000/...`),
+   API key. Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY`, `ADMIN_EMAIL`
+   to `.env.local` and Vercel env, then redeploy.
+2. Create/connect Upstash Redis (accept the Vercel integration terms in the browser, or
+   Storage → Upstash) so `KV_REST_API_URL` / `KV_REST_API_TOKEN` get set; redeploy.
+3. Sign in once, click **Create teacher invite link**, test an invite + approval, then turn
+   on **Share** and open `/v/<sheet-id>`.
 
 ## Files
 
