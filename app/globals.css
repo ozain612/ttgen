@@ -1,0 +1,210 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+}
+
+a {
+  color: #000;
+}
+
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+h1 {
+  font-size: 24px;
+  margin: 0 0 12px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 20px 0 8px;
+}
+
+h3 {
+  font-size: 15px;
+  margin: 14px 0 6px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 12px;
+  text-decoration: none;
+  border: 1px solid #000;
+  padding: 3px 8px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #000;
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+}
+
+.muted {
+  color: #555;
+  font-size: 13px;
+}
+
+button,
+.btn {
+  font: inherit;
+  background: #000;
+  color: #fff;
+  border: 1px solid #000;
+  padding: 7px 14px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
+button.secondary,
+.btn.secondary {
+  background: #fff;
+  color: #000;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.danger {
+  background: #fff;
+  color: #000;
+  border-color: #000;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+}
+
+.menu .btn {
+  text-align: center;
+}
+
+input[type="text"],
+input[type="time"],
+select {
+  font: inherit;
+  border: 1px solid #000;
+  padding: 5px;
+  background: #fff;
+  color: #000;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 8px 0;
+}
+
+th,
+td {
+  border: 1px solid #000;
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #e6e6e6;
+}
+
+.form-row {
+  margin: 8px 0;
+}
+
+.form-row label {
+  display: inline-block;
+  min-width: 150px;
+}
+
+.card {
+  border: 1px solid #000;
+  padding: 12px;
+  margin: 10px 0;
+}
+
+.warn {
+  border: 1px solid #000;
+  background: #fff6cc;
+  padding: 8px;
+  margin: 8px 0;
+}
+
+.error {
+  color: #b00000;
+  margin: 8px 0;
+}
+
+/* Availability grid: white = off, black = on */
+.avail {
+  border-collapse: collapse;
+}
+.avail th {
+  background: #e6e6e6;
+  font-size: 12px;
+  text-align: center;
+}
+.avail td {
+  width: 46px;
+  height: 30px;
+  padding: 0;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+.avail td.on {
+  background: #000;
+  color: #fff;
+}
+.avail td.off {
+  background: #fff;
+}
+
+/* Timetable grid */
+.tt {
+  border-collapse: collapse;
+  width: 100%;
+}
+.tt th {
+  background: #e6e6e6;
+  text-align: center;
+  font-size: 13px;
+}
+.tt td {
+  text-align: center;
+  height: 52px;
+  font-size: 13px;
+}
+.tt td.special {
+  background: #000;
+  color: #fff;
+}
+.tt td.changed {
+  background: #fff6cc;
+}
+.tt .sub {
+  font-size: 11px;
+  color: inherit;
+}
+.tt td.special .sub {
+  color: #fff;
+}
