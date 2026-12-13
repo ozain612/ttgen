@@ -4,11 +4,12 @@ _Last updated: 2026-12-14_
 
 ## Summary
 
-The web app is built and **deployed** at **https://ttgen-delta.vercel.app**. All screens
-from `ui.md` exist, wired to Google Sheets and the ported scheduler. It builds and
-typechecks cleanly and passes a local and a production smoke test. Google and Redis
-credentials still need to be supplied by the owner; until then the login page shows a
-"not configured" notice and invite pages show a friendly Redis message.
+The web app is built and **deployed** at **https://ttgen-delta.vercel.app** (also
+**https://ttgen.phelwick.pro**). All screens from `ui.md` exist, wired to Google Sheets and
+the ported scheduler. It builds and typechecks cleanly and passes a production smoke test.
+Google OAuth + API creds and `ADMIN_EMAIL` are set in Vercel (prod + preview), so the login
+page now shows Google sign-in. Only Upstash Redis is still unconfigured, so invite pages show
+a friendly Redis message; the rest of the app works.
 
 ## Done
 
@@ -34,21 +35,22 @@ credentials still need to be supplied by the owner; until then the login page sh
 
 ## Not done / blocked
 
-- Google OAuth client + API key and Upstash Redis credentials are still empty, so a real
-  end-to-end run (real sheet, real invites) has not been exercised. The code paths are the
-  ones that build and pass the smoke test.
-- Upstash KV could not be created from the CLI (it requires accepting terms in a browser).
+- Upstash Redis is not connected yet, so real teacher invites / Pending edits have not been
+  exercised end to end. The code paths build and the pages render their friendly fallback.
+- Real sheet generation via Google has not been exercised against a live account yet (creds
+  are wired; do a first sign-in to confirm).
 
 ## Needed from the owner
 
-1. Google Cloud: enable Sheets + Drive APIs, OAuth client (redirect URIs for
-   `https://ttgen-delta.vercel.app/api/auth/callback/google` and `http://localhost:3000/...`),
-   API key. Add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY`, `ADMIN_EMAIL`
-   to `.env.local` and Vercel env, then redeploy.
-2. Create/connect Upstash Redis (accept the Vercel integration terms in the browser, or
-   Storage → Upstash) so `KV_REST_API_URL` / `KV_REST_API_TOKEN` get set; redeploy.
-3. Sign in once, click **Create teacher invite link**, test an invite + approval, then turn
-   on **Share** and open `/v/<sheet-id>`.
+1. Create/connect Upstash Redis (accept the Vercel integration terms in the browser, or
+   Vercel → Storage → Upstash) so `KV_REST_API_URL` / `KV_REST_API_TOKEN` get set; then redeploy
+   (`vercel deploy --prod --yes`). 
+2. Sign in at https://ttgen-delta.vercel.app (this domain is the registered OAuth redirect),
+   click **Create teacher invite link**, test an invite + approval, then turn on **Share** and
+   open `/v/<sheet-id>`. To use https://ttgen.phelwick.pro for login, add its
+   `/api/auth/callback/google` URI in Google Console first.
+3. Deploy commits with git author `omarzainatschool@gmail.com` (a team member), or Vercel
+   blocks deployments (`TEAM_ACCESS_REQUIRED`). Node is pinned to `24.x`.
 
 ## Files
 

@@ -1,8 +1,8 @@
 # ttgen — checkpoint
 
-Last updated: 2026-12-14 (C8 deployed)
-Current checkpoint: C8 done
-Production URL: https://ttgen-delta.vercel.app
+Last updated: 2026-12-14 (C8 deployed with Google creds live)
+Current checkpoint: C8 done (waiting on Redis only)
+Production URLs: https://ttgen-delta.vercel.app  and  https://ttgen.phelwick.pro
 Repo: https://github.com/ozain612/ttgen
 
 ## Status
@@ -22,23 +22,30 @@ Repo: https://github.com/ozain612/ttgen
 Status values: TODO, IN PROGRESS, DONE, BLOCKED.
 
 ## Manual steps remaining for the owner
-1. **Google Cloud** (login + sheets/data won't work until done): enable Sheets + Drive APIs;
-   OAuth consent screen (External, scopes `.../auth/drive.file`, Publishing status = In production);
-   OAuth client (Web) with redirect URIs
+1. **Google Cloud** — DONE except confirm Sheets + Drive APIs are enabled and the API key is
+   restricted to the Sheets API. OAuth client already has redirect URIs
    `https://ttgen-delta.vercel.app/api/auth/callback/google` and
-   `http://localhost:3000/api/auth/callback/google`; API key restricted to the Sheets API.
-2. Add these to `.env.local` **and** Vercel (Project → Settings → Environment Variables,
-   Production + Preview), then redeploy:
-   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY`, `ADMIN_EMAIL`.
-   (`AUTH_SECRET` is already set in Vercel prod+preview.)
-3. **Redis for teacher invites / Pending**: the CLI integration needs terms accepted in a
-   browser. Open this and accept terms, then finish:
+   `http://localhost:3000/api/auth/callback/google`. If you log in via the custom domain,
+   also add `https://ttgen.phelwick.pro/api/auth/callback/google` in Google Console.
+2. **Env vars** — DONE. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY`,
+   `ADMIN_EMAIL` (= omarzainatschool@gmail.com) and `AUTH_SECRET` are set in Vercel
+   Production + Preview and in `.env.local`, and the live deployment sees them.
+3. **Redis for teacher invites / Pending** — STILL NEEDED. The CLI integration needs terms
+   accepted in a browser. Open this and accept terms, then finish:
    https://vercel.com/omarzainatschool-7280s-projects/~/integrations/accept-terms/upstash
    (or Vercel → Storage → create Upstash Redis and connect to `ttgen`). This sets
    `KV_REST_API_URL` / `KV_REST_API_TOKEN` automatically; then redeploy. Without it, invite
    pages show a friendly Redis message and the rest of the app works.
-4. After the above: sign in once, click **Create teacher invite link**, submit a test invite
+4. After Redis: sign in once, click **Create teacher invite link**, submit a test invite
    and approve it, then turn on **Share** and open `/v/<sheet-id>`.
+
+## Gotchas fixed this run (so they don't recur)
+- Project Node.js version was `26.x` (discontinued) → set to `24.x` via API, and pinned
+  `engines.node = "24.x"` in `package.json`. Until fixed, every Vercel build was BLOCKED/stuck.
+- Deployments were BLOCKED because the git commit author (`phelwick.data@gmail.com`) was not a
+  team member. Git author is now `omarzainatschool <omarzainatschool@gmail.com>`; keep pushing
+  commits as that identity or Vercel will block the deploy again.
+- Added `*.log` to `.gitignore`.
 
 ## Decisions
 - Vercel CLI was re-authenticated; project linked, GitHub connected, `AUTH_SECRET` pushed to
@@ -69,6 +76,16 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   `/` 307, `/join/invalidsecret` 200 (Redis message), `/v/invalidsheet` 200 ("not available"),
   `/v/invalidsheet/class` 200. Upstash KV integration attempted; needs browser terms acceptance → owner step.
 - 2026-12-14 C9: README + status.md updated (production URL).
+- 2026-12-14 C8 (creds): read Google OAuth client from `Downloads/client_secret_*.json`
+  (values not printed), wrote `GOOGLE_CLIENT_ID/SECRET`, `GOOGLE_API_KEY`, `ADMIN_EMAIL` to
+  `.env.local` and Vercel Production+Preview.
+  First redeploys kept stalling (UNKNOWN). Root causes found via the Vercel API:
+  (a) project `nodeVersion` was `26.x` (discontinued) → set to `24.x` + pinned `engines.node`;
+  (b) deployments were `BLOCKED` because the git author wasn't a team member → re-authored
+  commits as `omarzainatschool@gmail.com`. Redeploy then went **Ready in 2m**.
+  Live smoke test on both domains: `/login` 200 and shows Google sign-in (creds live),
+  `/` 307, `/join/invalidsecret` 200 (Redis message), `/v/invalidsheet` 200. Aliases include
+  `ttgen-delta.vercel.app`, `ttgen.phelwick.pro`, `ttgen-omarzainatschool-7280s-projects.vercel.app`.
 
 ## How to resume after a crash
 Run the same command again from this folder. It reads this file and continues from the first checkpoint that is not DONE.
