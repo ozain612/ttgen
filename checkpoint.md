@@ -16,8 +16,8 @@ Repo: https://github.com/ozain612/ttgen
 | C5 | Views, CSV, PDF | DONE | 7d5fe9f |
 | C6 | Teacher invite and Pending | DONE | 7d5fe9f |
 | C7 | Share and viewer | DONE | 7d5fe9f |
-| C8 | Env, deploy, smoke test | DONE | deploy commit |
-| C9 | Wrap-up | DONE | 0ea7a10 |
+| C8 | Env, deploy, smoke test | DONE | c840438 |
+| C9 | Wrap-up | DONE | c840438 |
 
 Status values: TODO, IN PROGRESS, DONE, BLOCKED.
 
