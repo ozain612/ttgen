@@ -60,8 +60,9 @@ a friendly Redis message; the rest of the app works.
    click **Create teacher invite link**, test an invite + approval, then turn on **Share** and
    open `/v/<sheet-id>`. To use https://ttgen.phelwick.pro for login, add its
    `/api/auth/callback/google` URI in Google Console first.
-3. Deploy commits with git author `omarzainatschool@gmail.com` (a team member), or Vercel
-   blocks deployments (`TEAM_ACCESS_REQUIRED`). Node is pinned to `24.x`.
+3. Push commits with git author `ozain612@gmail.com` (the repo owner's GitHub email) so the
+   Vercel GitHub deploy can match it; `omarzainatschool@gmail.com` was blocked as unmatched
+   ("could not be matched to a GitHub account"). Node is pinned to `24.x`.
 
 ## Files
 

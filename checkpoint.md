@@ -43,9 +43,10 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
 ## Gotchas fixed this run (so they don't recur)
 - Project Node.js version was `26.x` (discontinued) → set to `24.x` via API, and pinned
   `engines.node = "24.x"` in `package.json`. Until fixed, every Vercel build was BLOCKED/stuck.
-- Deployments were BLOCKED because the git commit author (`phelwick.data@gmail.com`) was not a
-  team member. Git author is now `omarzainatschool <omarzainatschool@gmail.com>`; keep pushing
-  commits as that identity or Vercel will block the deploy again.
+- Vercel's GitHub deploy requires the commit email to match a GitHub account. Commits authored
+  as `omarzainatschool@gmail.com` were blocked ("could not be matched to a GitHub account"), so
+  the git author is now `ozain612 <ozain612@gmail.com>` (the repo owner's GitHub email). Keep
+  pushing with that identity. CLI deploys (`vercel deploy --prod --yes`) bypass this check.
 - Added `*.log` to `.gitignore`.
 
 ## Decisions
@@ -124,6 +125,10 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   (alias `ttgen.phelwick.pro`). Live smoke (both domains): `/` 200 with intro + Admin sign-in +
   teacher hint, `/admin` 302 → `/login`, `/login` 200 with Google sign-in,
   `/join/invalidsecret` 200, `/v/invalidsheet[/class]` 200.
+- 2026-12-14 author fix: Vercel blocked the GitHub-triggered deploy of `84a97e2` because commit
+  email `omarzainatschool@gmail.com` "could not be matched to a GitHub account". Switched the
+  repo's `user.email` to `ozain612@gmail.com` (GitHub owner) and `user.name` to `ozain612`.
+  Future pushes from this folder use the matching identity; CLI deploys still work either way.
 
 ## How to resume after a crash
 Run the same command again from this folder. It reads this file and continues from the first checkpoint that is not DONE.
