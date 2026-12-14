@@ -1,7 +1,7 @@
 # ttgen — checkpoint
 
-Last updated: 2026-12-14 (public home + first-sign-in setup)
-Current checkpoint: C10 done (waiting on Redis only)
+Last updated: 2026-12-14 (any Google account + per-sheet isolation)
+Current checkpoint: C11 done (multi-admin isolation deployed)
 Production URLs: https://ttgen-delta.vercel.app  and  https://ttgen.phelwick.pro
 Repo: https://github.com/ozain612/ttgen
 
@@ -19,6 +19,7 @@ Repo: https://github.com/ozain612/ttgen
 | C8 | Env, deploy, smoke test | DONE | c840438 |
 | C9 | Wrap-up | DONE | c840438 |
 | C10 | Public home, `/admin` dashboard, first-sign-in setup | DONE | b4bc274 |
+| C11 | Any Google account + per-sheet isolation; remove ADMIN_EMAIL | DONE | f25755e |
 
 Status values: TODO, IN PROGRESS, DONE, BLOCKED.
 
@@ -93,7 +94,8 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   `/v/invalidsheet/class` 200. Upstash KV integration attempted; needs browser terms acceptance → owner step.
 - 2026-12-14 C9: README + status.md updated (production URL).
 - 2026-12-14 C8 (creds): read Google OAuth client from `Downloads/client_secret_*.json`
-  (values not printed), wrote `GOOGLE_CLIENT_ID/SECRET`, `GOOGLE_API_KEY`, `ADMIN_EMAIL` to
+  (values not printed), wrote `GOOGLE_CLIENT_ID/SECRET`, `GOOGLE_API_KEY`, `ADMIN_EMAIL`
+  (the allow-list, since removed in C11) to
   `.env.local` and Vercel Production+Preview.
   First redeploys kept stalling (UNKNOWN). Root causes found via the Vercel API:
   (a) project `nodeVersion` was `26.x` (discontinued) → set to `24.x` + pinned `engines.node`;
@@ -132,6 +134,23 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   email `omarzainatschool@gmail.com` "could not be matched to a GitHub account". Switched the
   repo's `user.email` to `ozain612@gmail.com` (GitHub owner) and `user.name` to `ozain612`.
   Future pushes from this folder use the matching identity; CLI deploys still work either way.
+- 2026-12-14 C11 any-account + isolation (commit f25755e): removed the `ADMIN_EMAIL` allow-list
+  (auth signIn callback, `.env.local`, Vercel Production/Preview) and the "not the admin" login
+  message, so any Google account signs in and is admin of its own sheet. Fixed two cross-admin
+  leaks for warm serverless instances: removed the global `cachedSheetId` in `lib/sheets.ts` (so
+  find/create always use the caller's token) and made the 30 s admin cache keyed by sheet id
+  (`lib/ttl-cache.ts`); added `npm run test:isolation`. Audited KV keys (already per sheet id),
+  the viewer (reads by sheet id) and all admin writes (own token + own sheet). Existing behavior
+  kept: public `/`, dashboard `/admin` with first-sign-in seed + setup message, defaults,
+  idempotent load button, join dropdown hiding system subjects, auto invite-snapshot refresh,
+  empty-state message. Updated docs (`ui.md`, `planning.md`, `build.md`, `README.md`, `RUN.md`,
+  `.env.example`, `status.md`). `tsc` clean; `test:lib` + `test:setup` + `test:isolation` pass;
+  `next build` OK (`/login` now static). CLI deploy **Ready in 2m**; the GitHub-triggered deploy
+  for `f25755e` also went **Ready** (author `ozain612` matched, no switch needed).
+  Live smoke (both domains): `/` 200 with intro + Admin sign-in + teacher hint, `/admin` 302 →
+  `/login`, `/login` 200 with Google sign-in and no "not the admin" text,
+  `/join/invalidsecret` 200, `/v/invalidsheet[/class]` 200. Redis KV vars are present in Vercel
+  (Production + Preview); real invites still need a signed-in end-to-end test.
 
 ## How to resume after a crash
 Run the same command again from this folder. It reads this file and continues from the first checkpoint that is not DONE.
