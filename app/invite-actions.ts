@@ -18,11 +18,10 @@ import {
   revokeInvite,
   saveInvite,
   savePending,
-  type InviteState,
-  type InviteTeacher,
   type PendingRow,
   type PendingSubmission,
 } from "@/lib/kv";
+import { buildInviteSnapshot, refreshInviteSnapshot } from "@/lib/invite-snapshot";
 import { randomUUID } from "crypto";
 
 const H = {
@@ -39,30 +38,8 @@ export interface InvitePayload {
   availability: string[];
 }
 
-function snapshotTeachers(current: LoadedData): InviteTeacher[] {
-  const subjectName = new Map(current.subjects.map((s) => [s.id, s.name]));
-  return current.teachers.map((t) => ({
-    id: t.id,
-    name: t.name,
-    classTeacherOf: t.classTeacherOf,
-    rows: current.data.assignments
-      .filter((a) => a.teacherId === t.id)
-      .map((a) => ({ classId: a.classId, subjectId: a.subjectId, subjectName: subjectName.get(a.subjectId) ?? a.subjectId })),
-    availability: [...current.data.availability]
-      .filter((k) => k.split("|")[0] === t.id)
-      .map((k) => k.split("|").slice(1).join("|")),
-  }));
-}
-
-function snapshot(current: LoadedData, secret: string, open: boolean): InviteState {
-  return {
-    secret,
-    open,
-    classes: current.classes,
-    subjects: current.subjects,
-    periods: current.data.periods.map((p) => ({ id: p.id })),
-    teachers: snapshotTeachers(current),
-  };
+function snapshot(current: LoadedData, secret: string, open: boolean) {
+  return buildInviteSnapshot(current, secret, open);
 }
 
 /* ------------------------------ admin: invite link ------------------------------ */
@@ -223,8 +200,7 @@ export async function approveSubmissions(ids: string[]): Promise<{ ok: boolean; 
   await savePending(sheetId, pending.filter((p) => !ids.includes(p.id)));
 
   const refreshed = await loadAll(true);
-  const invite = await getInvite(sheetId);
-  if (invite) await saveInvite(sheetId, snapshot(refreshed, invite.secret, invite.open));
+  await refreshInviteSnapshot(refreshed);
 
   revalidatePath("/admin/teachers/pending");
   revalidatePath("/admin/teachers");

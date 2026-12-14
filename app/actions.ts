@@ -10,8 +10,15 @@ import {
 } from "@/lib/data";
 import { runSubstitution } from "@/lib/substitution";
 import { DAYS } from "@/lib/types";
+import { DEFAULT_CLASSES, DEFAULT_PERIODS } from "@/lib/defaults";
+import { refreshInviteSnapshot } from "@/lib/invite-snapshot";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+
+/** Rebuild the KV invite snapshot from current sheet data (no-op if no invite/Redis). */
+async function refreshInvite() {
+  await refreshInviteSnapshot(await loadAll(true));
+}
 
 const H = {
   Teachers: ["id", "name", "class_teacher_of"],
@@ -50,6 +57,7 @@ export async function createSubject(name: string): Promise<{ ok: boolean; id?: s
   const existing = current.subjects.find((s) => s.id === id || s.name.toLowerCase() === clean.toLowerCase());
   if (existing) return { ok: true, id: existing.id };
   await writeTab("Subjects", [H.Subjects, ...current.subjects.map((s) => [s.id, s.name]), [id, clean]]);
+  await refreshInvite();
   revalidatePath("/admin/teachers");
   return { ok: true, id };
 }
@@ -104,6 +112,7 @@ export async function saveTeacher(input: TeacherInput, isNew: boolean): Promise<
   }
 
   await writeTeachersAndAssignments(current, teachers, assignments, availability);
+  await refreshInvite();
   revalidatePath("/admin/teachers");
   return { ok: true };
 }
@@ -116,6 +125,7 @@ export async function deleteTeacher(id: string): Promise<ActionResult> {
     [...current.data.availability].filter((k) => k.split("|")[0] !== id)
   );
   await writeTeachersAndAssignments(current, teachers, assignments, availability);
+  await refreshInvite();
   revalidatePath("/admin/teachers");
   return { ok: true };
 }
@@ -153,6 +163,7 @@ export async function saveClass(
     H.ClassLinks,
     ...links.map((l) => [l.classId, l.subjectA, l.subjectB]),
   ]);
+  await refreshInvite();
   revalidatePath("/admin/classes");
   return { ok: true };
 }
@@ -168,6 +179,7 @@ export async function deleteClass(id: string): Promise<ActionResult> {
     H.Assignments,
     ...assignments.map((a) => [a.teacherId, a.classId, a.subjectId]),
   ]);
+  await refreshInvite();
   revalidatePath("/admin/classes");
   return { ok: true };
 }
@@ -200,6 +212,7 @@ export async function savePeriod(
     H.Periods,
     ...periods.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""]),
   ]);
+  await refreshInvite();
   revalidatePath("/admin/periods");
   return { ok: true };
 }
@@ -212,8 +225,51 @@ export async function deletePeriod(id: string): Promise<ActionResult> {
   );
   await writeTab("Periods", [H.Periods, ...periods.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""])]);
   await writeTab("Availability", [H.Availability, ...[...availability].map((k) => k.split("|"))]);
+  await refreshInvite();
   revalidatePath("/admin/periods");
   return { ok: true };
+}
+
+/* ------------------------------- defaults ------------------------------- */
+
+/**
+ * Add the built-in classes (1A..12D) and periods (P1..P8) that are missing.
+ * Idempotent: existing rows are kept as-is; nothing is overwritten or deleted.
+ */
+export async function loadDefaults(): Promise<
+  { ok: true; addedClasses: number; addedPeriods: number } | { ok: false; error: string }
+> {
+  const current = await loadAll(true);
+
+  const haveClasses = new Set(current.classes.map((c) => c.id));
+  const addClasses = DEFAULT_CLASSES.filter((c) => !haveClasses.has(c.id));
+
+  const havePeriods = new Set(current.data.periods.map((p) => p.id));
+  const addPeriods = DEFAULT_PERIODS.filter((p) => !havePeriods.has(p.id));
+
+  if (addClasses.length) {
+    await writeTab("Classes", [
+      H.Classes,
+      ...current.classes.map((c) => [c.id, c.name]),
+      ...addClasses.map((c) => [c.id, c.name]),
+    ]);
+  }
+
+  if (addPeriods.length) {
+    const rows = [
+      ...current.data.periods.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""]),
+      ...addPeriods.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""]),
+    ];
+    rows.sort((a, b) => String(a[1] || "99:99").localeCompare(String(b[1] || "99:99")));
+    await writeTab("Periods", [H.Periods, ...rows]);
+  }
+
+  if (addClasses.length || addPeriods.length) await refreshInvite();
+
+  revalidatePath("/admin/details");
+  revalidatePath("/admin/classes");
+  revalidatePath("/admin/periods");
+  return { ok: true, addedClasses: addClasses.length, addedPeriods: addPeriods.length };
 }
 
 /* ------------------------------- absent list + substitution ------------------------------- */

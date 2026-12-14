@@ -1,5 +1,6 @@
 import { google } from "googleapis";
 import { getAccessToken } from "./session";
+import { DEFAULT_CLASSES, DEFAULT_PERIODS } from "./defaults";
 
 export const SPREADSHEET_TITLE = "Timetable Generator Data";
 const APP_PROP = { ttgen: "1" };
@@ -73,7 +74,15 @@ export async function createSheet(): Promise<string> {
         ["S_PROXY", "Proxy"],
       ],
     },
-    ...TAB_LIST.filter((t) => t !== "Subjects").map((t) => ({
+    {
+      range: "Classes!A1",
+      values: [TABS.Classes, ...DEFAULT_CLASSES.map((c) => [c.id, c.name])],
+    },
+    {
+      range: "Periods!A1",
+      values: [TABS.Periods, ...DEFAULT_PERIODS.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""])],
+    },
+    ...TAB_LIST.filter((t) => !["Subjects", "Classes", "Periods"].includes(t)).map((t) => ({
       range: `${t}!A1`,
       values: [TABS[t]],
     })),

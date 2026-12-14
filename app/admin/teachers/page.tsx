@@ -1,5 +1,6 @@
 import { loadAll } from "@/lib/data";
-import { getInvite, kvAvailable, listPending } from "@/lib/kv";
+import { kvAvailable, listPending } from "@/lib/kv";
+import { refreshInviteSnapshot } from "@/lib/invite-snapshot";
 import { deleteTeacher } from "@/app/actions";
 import DeleteButton from "@/components/DeleteButton";
 import InviteBox from "@/components/InviteBox";
@@ -10,7 +11,8 @@ export default async function TeachersPage() {
   const className = new Map(loaded.classes.map((c) => [c.id, c.name]));
 
   const available = kvAvailable();
-  const invite = available ? await getInvite(loaded.sheetId) : null;
+  // Rebuild the invite snapshot from current data on every load so the link never needs regenerating.
+  const invite = available ? await refreshInviteSnapshot(loaded) : null;
   const pendingCount = available ? (await listPending(loaded.sheetId)).length : 0;
 
   function subjectsShort(teacherId: string) {

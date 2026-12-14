@@ -1,0 +1,34 @@
+export interface DefaultClass {
+  id: string;
+  name: string;
+}
+
+export interface DefaultPeriod {
+  id: string;
+  start: string;
+  end: string;
+  fixedDay: string | null;
+}
+
+/** Grades 1-12, sections A-D => 48 classes (1A..12D). */
+export const DEFAULT_CLASSES: DefaultClass[] = (() => {
+  const out: DefaultClass[] = [];
+  for (let grade = 1; grade <= 12; grade++) {
+    for (const section of ["A", "B", "C", "D"]) {
+      out.push({ id: `${grade}${section}`, name: `Class ${grade}${section}` });
+    }
+  }
+  return out;
+})();
+
+/** P1-P8. Lunch 11:00-11:30 is not a period. P1 & P2 are fixed to Saturday (CCA). */
+export const DEFAULT_PERIODS: DefaultPeriod[] = [
+  { id: "P1", start: "09:00", end: "09:40", fixedDay: "Saturday" },
+  { id: "P2", start: "09:40", end: "10:20", fixedDay: "Saturday" },
+  { id: "P3", start: "10:20", end: "11:00", fixedDay: null },
+  { id: "P4", start: "11:30", end: "12:10", fixedDay: null },
+  { id: "P5", start: "12:10", end: "12:50", fixedDay: null },
+  { id: "P6", start: "12:50", end: "13:30", fixedDay: null },
+  { id: "P7", start: "13:30", end: "14:10", fixedDay: null },
+  { id: "P8", start: "14:10", end: "14:50", fixedDay: null },
+];

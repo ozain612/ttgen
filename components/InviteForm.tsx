@@ -4,11 +4,14 @@ import { useState } from "react";
 import type { PendingRow } from "@/lib/kv";
 import type { InvitePayload } from "@/app/invite-actions";
 import AvailabilityGrid from "./AvailabilityGrid";
+import { S_CCA, S_PROXY, S_STUDY } from "@/lib/types";
 
 interface Named {
   id: string;
   name: string;
 }
+
+const HIDDEN_SUBJECTS = new Set<string>([S_CCA, S_STUDY, S_PROXY]);
 
 export default function InviteForm({
   classes,
@@ -31,11 +34,13 @@ export default function InviteForm({
   const [classTeacherOf, setClassTeacherOf] = useState(initial.classTeacherOf ?? "");
   const [rows, setRows] = useState<PendingRow[]>(initial.rows);
   const [availability, setAvailability] = useState<string[]>(initial.availability);
+  const subjectOptions = subjects.filter((s) => !HIDDEN_SUBJECTS.has(s.id));
   const [pickClass, setPickClass] = useState(classes[0]?.id ?? "");
-  const [pickSubject, setPickSubject] = useState(subjects[0]?.id ?? "");
+  const [pickSubject, setPickSubject] = useState(subjectOptions[0]?.id ?? "");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const ready = classes.length > 0 && periods.length > 0;
 
   function onSubjectPick(value: string) {
     if (value === "__other__") {
@@ -90,6 +95,11 @@ export default function InviteForm({
   return (
     <div>
       {error ? <p className="error">{error}</p> : null}
+      {!ready ? (
+        <p className="warn">
+          The admin has not set up classes/periods yet. Please check back later.
+        </p>
+      ) : null}
       <div className="form-row">
         <label>Name</label>
         <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
@@ -116,7 +126,7 @@ export default function InviteForm({
           ))}
         </select>{" "}
         <select value={pickSubject} onChange={(e) => onSubjectPick(e.target.value)}>
-          {subjects.map((s) => (
+          {subjectOptions.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
@@ -158,7 +168,7 @@ export default function InviteForm({
       <AvailabilityGrid periods={periods} value={availability} onChange={setAvailability} />
 
       <div style={{ marginTop: 20 }}>
-        <button onClick={submit} disabled={busy}>
+        <button onClick={submit} disabled={busy || !ready}>
           {busy ? "Sending…" : submitLabel}
         </button>
       </div>
