@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "test:lib": "tsx lib/test-data.ts",
+    "test:setup": "tsx lib/test-setup.ts",
     "demo": "tsx lib/demo.ts"
   },
   "dependencies": {

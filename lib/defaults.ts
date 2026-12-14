@@ -32,3 +32,24 @@ export const DEFAULT_PERIODS: DefaultPeriod[] = [
   { id: "P7", start: "13:30", end: "14:10", fixedDay: null },
   { id: "P8", start: "14:10", end: "14:50", fixedDay: null },
 ];
+
+/* Header rows + seed helpers shared by sheet creation and the idempotent loader. */
+
+export const CLASSES_HEADER = ["id", "name"];
+export const PERIODS_HEADER = ["id", "start", "end", "fixed_day"];
+export const SUBJECTS_HEADER = ["id", "name"];
+
+/** Built-in system subjects seeded into a new sheet. */
+export const SYSTEM_SUBJECTS: string[][] = [
+  ["S_CCA", "CCA"],
+  ["S_STUDY", "Study Period"],
+  ["S_PROXY", "Proxy"],
+];
+
+export function seedClassRows(): string[][] {
+  return DEFAULT_CLASSES.map((c) => [c.id, c.name]);
+}
+
+export function seedPeriodRows(): string[][] {
+  return DEFAULT_PERIODS.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""]);
+}

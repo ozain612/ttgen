@@ -21,7 +21,7 @@ Web version of the v1 Tkinter + MariaDB Timetable Generator. This file is the sp
 
 ## 3. Data: Google Sheets in the admin's own Drive
 
-- On first login the app **creates a spreadsheet "Timetable Generator Data" in the admin's Drive** with all tabs and headers.
+- On first login the app **creates a spreadsheet "Timetable Generator Data" in the admin's Drive** with all tabs and headers, seeded with defaults: 48 classes (`1A`–`12D`) and 8 periods (`P1`–`P8`, with `P1`/`P2` fixed to Saturday for CCA). While this runs the dashboard shows "Setting up your timetable…".
 - Scope: **`drive.file` only** (plus openid/email/profile). The Sheets API accepts `drive.file` for files the app created, so no broader Sheets scope is needed. `drive.file` is a non-sensitive scope: no Google app verification, and the OAuth consent screen can be set to **In production** so refresh tokens do not expire after 7 days.
 - On later logins the app finds the sheet again (Drive search for the app-created file, using an app property tag).
 - No service account, no database for core data.
@@ -48,9 +48,11 @@ Web version of the v1 Tkinter + MariaDB Timetable Generator. This file is the sp
 
 ## 4. Screens (admin) — same as v1, as web pages (page-by-page detail is in `ui.md`)
 
-Home → Update Details (Teachers, Classes, Class Timings) · Generate Master Timetable · View Timetables · Manage Substitutions. Full v1 behaviour is in `UI_AND_FEATURES.md`.
+Public home (`/`) → Admin sign-in → Dashboard (`/admin`) → Update Details (Teachers, Classes, Class Timings) · Generate Master Timetable · View Timetables · Manage Substitutions. Full v1 behaviour is in `UI_AND_FEATURES.md`.
 
 New or changed vs v1:
+- **Public home** with an admin sign-in button; the dashboard lives at `/admin`.
+- **First sign-in setup**: the sheet is created and seeded automatically; a "Setting up your timetable…" state covers the wait.
 - **Share** button (see section 7).
 - **Teacher invite** in Add Teachers (see section 6).
 - **PDF download** on timetable views (section 8).

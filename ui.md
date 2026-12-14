@@ -1,6 +1,6 @@
 # ttgen — UI: what is on each page
 
-Plain look everywhere: white background, black text, black buttons (white text), plain tables and forms, one small CSS file. `← Back` link top-left on every sub-page. Admin pages need Google sign-in; `/join/...` and `/v/...` are public.
+Plain look everywhere: white background, black text, black buttons (white text), plain tables and forms, one small CSS file. `← Back` link top-left on every sub-page. `/` is a public home; everything under `/admin` needs Google sign-in; `/join/...` and `/v/...` are public.
 
 ## Shared pieces
 
@@ -12,16 +12,23 @@ Plain look everywhere: white background, black text, black buttons (white text),
 
 ### `/login`
 - Title "ttgen" and one line: "Admin sign-in".
-- **Sign in with Google** button.
+- **Sign in with Google** button. After sign-in it goes to `/admin`.
 - If the Google account is not the allowed admin: "This account is not the admin."
 
-### `/` Home (admin)
+### `/` Home (public)
+- Title "ttgen", one line: "Timetable generator for schools."
+- Black **Admin sign-in** button → `/login`.
+- Lines: "Teachers: use the link your admin sent you." and "Viewing a timetable? Use the link from your school."
+
+### `/admin` Dashboard (admin)
 - Title "Timetable Management", signed-in email and **Sign out** top-right.
 - Buttons: **1. Update Details**, **2. Generate Master Timetable**, **3. View Timetables**, **4. Manage Substitutions**, **5. Share**.
+- On the first sign-in the app creates and seeds the sheet in this Google account's Drive, showing "Setting up your timetable…" until it is ready. Later sign-ins reuse that same sheet.
 - Generate asks to confirm, runs, then shows a result box: done message, number of study and proxy periods, and a **Warnings** list (e.g. "Class teacher T1 is unavailable on Wednesday P1; slot filled normally.").
 
 ### `/admin/details`
 - Three buttons: **Manage Teachers**, **Manage Classes**, **Manage Class Timings**.
+- **Load default classes and periods** button: adds the 48 default classes (1A–12D) and 8 periods (P1–P8) if missing; safe to click more than once.
 
 ### `/admin/teachers` (list)
 - **Add New Teacher** button.
@@ -75,7 +82,7 @@ Plain look everywhere: white background, black text, black buttons (white text),
 ### `/join/[secret]` (teacher form)
 - Title "Teacher details", one line of instructions.
 - If submissions are closed or the link is invalid: a plain message instead of the form.
-- Fields: **Name**; **Class teacher of** (optional dropdown); **Class + Subject rows** (dropdowns, **+ Add row**, remove; subject dropdown has **Other** to type a new subject); **Weekly availability** grid with **Apply Monday to All**.
+- Fields: **Name**; **Class teacher of** (optional dropdown); **Class + Subject rows** (dropdowns, **+ Add row**, remove; subject dropdown has **Other** to type a new subject and hides the built-in CCA / Study Period / Proxy subjects); **Weekly availability** grid with **Apply Monday to All**.
 - **Submit** button. After: "Sent to the admin for approval."
 - **Already submitted? Edit** button: opens a search box. The teacher types a name, a subject or a number; a list pops up with columns **No.**, **Name**, **Subject(s)** (Pending entries show "Pending" for No.). Tapping a row fills the form with that entry. **Submit changes** sends a change request: "Sent to the admin for approval."
 

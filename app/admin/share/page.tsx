@@ -12,7 +12,7 @@ export default async function SharePage() {
   }
   return (
     <div className="page">
-      <a className="back" href="/">
+      <a className="back" href="/admin">
         ← Back
       </a>
       <h1>Share</h1>

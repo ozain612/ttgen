@@ -3,7 +3,7 @@ import { VIEW_MODES } from "@/lib/viewmodel";
 export default function ViewMenuPage() {
   return (
     <div className="page">
-      <a className="back" href="/">
+      <a className="back" href="/admin">
         ← Back
       </a>
       <h1>View Timetables</h1>

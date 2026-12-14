@@ -3,7 +3,7 @@ import LoadDefaultsButton from "@/components/LoadDefaultsButton";
 export default function DetailsPage() {
   return (
     <div className="page">
-      <a className="back" href="/">
+      <a className="back" href="/admin">
         ← Back
       </a>
       <h1>Update Details</h1>

@@ -18,9 +18,10 @@ Instructions for building ttgen (Timetable Generator v2.0). Read `planning.md` f
 ```
 ttgen/
   app/
-    page.tsx                  home (admin menu)
-    login/                    sign in with Google
+    page.tsx                  home (public: intro + admin sign-in button)
+    login/                    sign in with Google (goes to /admin)
     admin/
+      page.tsx                dashboard (auth-gated; first sign-in creates + seeds sheet)
       teachers/               list, add, edit, delete, invite + pending
       classes/                list, add, edit, delete (+ linked subjects)
       periods/                list, add, edit, delete
@@ -33,6 +34,8 @@ ttgen/
     api/                      route handlers
   lib/
     types.ts scheduler.ts substitution.ts demo.ts   (existing)
+    defaults.ts               default classes/periods + seed helpers
+    ensure-sheet.ts           find-or-create guard (tested without Google)
     sheets.ts                 Sheets/Drive helpers (create, find, read, write)
     data.ts                   sheet rows <-> SchoolData
     kv.ts                     invite + pending store
@@ -50,7 +53,7 @@ ttgen/
    - `findSheet()`: Drive search for the app-created "Timetable Generator Data" file (tag it with an app property on creation).
    - `createSheet()`: create the spreadsheet with all tabs and header rows from `planning.md` section 3; seed Subjects with `S_CCA`, `S_STUDY`, `S_PROXY`.
    - `getOrCreateSheet()`: used after login.
-4. Acceptance: first login creates the sheet in the admin's Drive; second login reuses it.
+4. Acceptance: first login creates the sheet in the admin's Drive seeded with the default classes/periods and shows a "Setting up your timetable…" state until it is ready; second login reuses the same sheet (never a second one).
 
 ### Step 2 — Admin pages
 1. `lib/data.ts`: load all tabs into a `SchoolData` (periods sorted in school order, availability as `teacherId|day|periodId` keys) and write changes back.
@@ -92,6 +95,7 @@ Google Cloud setup (one time): create a project, enable the Sheets API and Drive
 ## Testing
 
 - `npx tsx lib/demo.ts` runs the scheduler comparison (v1-style single run vs best-of-40) and a clash check on a synthetic school.
+- `npm run test:setup` checks the 48 default classes, 8 default periods and that an existing sheet is reused instead of created again.
 - Test with real data once the admin pages exist: generate, check no teacher or class is double-booked, run a substitution for two absent teachers, confirm no absent teacher still has a lesson.
 
 ## Done when

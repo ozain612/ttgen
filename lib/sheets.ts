@@ -1,6 +1,14 @@
 import { google } from "googleapis";
 import { getAccessToken } from "./session";
-import { DEFAULT_CLASSES, DEFAULT_PERIODS } from "./defaults";
+import {
+  CLASSES_HEADER,
+  PERIODS_HEADER,
+  SUBJECTS_HEADER,
+  SYSTEM_SUBJECTS,
+  seedClassRows,
+  seedPeriodRows,
+} from "./defaults";
+import { ensureSheet } from "./ensure-sheet";
 
 export const SPREADSHEET_TITLE = "Timetable Generator Data";
 const APP_PROP = { ttgen: "1" };
@@ -67,20 +75,15 @@ export async function createSheet(): Promise<string> {
   const data = [
     {
       range: "Subjects!A1",
-      values: [
-        ["id", "name"],
-        ["S_CCA", "CCA"],
-        ["S_STUDY", "Study Period"],
-        ["S_PROXY", "Proxy"],
-      ],
+      values: [SUBJECTS_HEADER, ...SYSTEM_SUBJECTS],
     },
     {
       range: "Classes!A1",
-      values: [TABS.Classes, ...DEFAULT_CLASSES.map((c) => [c.id, c.name])],
+      values: [CLASSES_HEADER, ...seedClassRows()],
     },
     {
       range: "Periods!A1",
-      values: [TABS.Periods, ...DEFAULT_PERIODS.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""])],
+      values: [PERIODS_HEADER, ...seedPeriodRows()],
     },
     ...TAB_LIST.filter((t) => !["Subjects", "Classes", "Periods"].includes(t)).map((t) => ({
       range: `${t}!A1`,
@@ -98,8 +101,7 @@ let cachedSheetId: string | null = null;
 
 export async function getOrCreateSheet(): Promise<string> {
   if (cachedSheetId) return cachedSheetId;
-  const found = await findSheet();
-  const id = found ?? (await createSheet());
+  const id = await ensureSheet(findSheet, createSheet);
   cachedSheetId = id;
   return id;
 }

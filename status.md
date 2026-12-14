@@ -15,9 +15,14 @@ a friendly Redis message; the rest of the app works.
 
 - Next.js app (App Router, TypeScript, `@/*` alias) in this folder, plain black-and-white UI.
 - Auth.js (next-auth v5) Google sign-in, `drive.file` scope, offline access; access token
-  refreshed in the JWT callback; `ADMIN_EMAIL` allow-list; `/admin/*` protected by middleware.
-- `lib/sheets.ts`: find/create the data sheet, tag it, all tabs + headers, seed subjects,
-  share on/off via the Drive permissions API.
+  refreshed in the JWT callback; `ADMIN_EMAIL` allow-list; `/admin` and `/admin/*` protected by
+  middleware; sign-in returns to `/admin`.
+- Public home at `/` (intro + black Admin sign-in button); dashboard moved to `/admin`, which
+  creates + seeds the sheet on the first sign-in behind a "Setting up your timetable…" state and
+  reuses it afterwards. `lib/ensure-sheet.ts` + `lib/test-setup.ts` (`npm run test:setup`) pin
+  the 48-class / 8-period defaults and sheet reuse.
+- `lib/sheets.ts`: find/create the data sheet, tag it, all tabs + headers, seed system subjects
+  plus default classes/periods, share on/off via the Drive permissions API.
 - `lib/data.ts`: one `batchGet` → `SchoolData` (+ timetable, absent list, meta), 30 s cache
   cleared on write, batch writes, id helpers. `lib/test-data.ts` mapping test passes.
 - Master generation, substitutions, linked subjects and class-teacher warnings (existing

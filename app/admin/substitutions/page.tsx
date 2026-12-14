@@ -5,7 +5,7 @@ export default async function SubstitutionsPage() {
   const loaded = await loadAll();
   return (
     <div className="page">
-      <a className="back" href="/">
+      <a className="back" href="/admin">
         ← Back
       </a>
       <h1>Manage Substitutions</h1>
