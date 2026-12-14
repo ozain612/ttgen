@@ -2,8 +2,11 @@ import {
   DAYS,
   Day,
   Entry,
+  FixedBlock,
+  S_CCA,
   SchoolData,
   Teacher,
+  fixedSubjectId,
   slotKey,
 } from "./types";
 import {
@@ -30,6 +33,8 @@ export interface LoadedData {
   tempChanges: Change[];
   absent: string[];
   meta: Record<string, string>;
+  /** true when legacy fixed_day values were found and need writing back */
+  needsMigration: boolean;
 }
 
 function rowsToObjects(values: string[][] | undefined | null): Row[] {
@@ -63,9 +68,9 @@ function toEntries(rows: Row[]): Entry[] {
     }));
 }
 
-function tabMap(valueRanges: any[] | undefined | null): Map<string, string[][]> {
+function tabMap(valueRanges: any[] | undefined | null, titles: string[] = TAB_LIST): Map<string, string[][]> {
   const map = new Map<string, string[][]>();
-  TAB_LIST.forEach((tab, i) => {
+  titles.forEach((tab, i) => {
     const vr = valueRanges?.[i];
     map.set(tab, (vr?.values as string[][]) ?? []);
   });
@@ -124,6 +129,36 @@ export function parseTabs(sheetId: string, map: Map<string, string[][]>): Loaded
     })
     .map(({ _i, ...p }) => p);
 
+  // Fixed blocks: the FixedPeriods tab, plus legacy period.fixed_day rows (migrated to CCA).
+  let needsMigration = false;
+  const fixedBlocks: FixedBlock[] = [];
+  const seenFixed = new Set<string>();
+  for (const r of get("FixedPeriods")) {
+    if (!r.id || !r.day || !r.period_id || !isDay(r.day)) continue;
+    const key = `${r.id}|${r.day}|${r.period_id}`;
+    if (seenFixed.has(key)) continue;
+    seenFixed.add(key);
+    const name = r.name || r.id;
+    fixedBlocks.push({
+      id: r.id,
+      name,
+      subjectId: fixedSubjectId(name),
+      day: r.day,
+      periodId: r.period_id,
+    });
+  }
+  const cleanedPeriods = periods.map((p) => {
+    const day = p.fixedDay;
+    if (!day) return p;
+    needsMigration = true;
+    const key = `CCA|${day}|${p.id}`;
+    if (!seenFixed.has(key)) {
+      seenFixed.add(key);
+      fixedBlocks.push({ id: "CCA", name: "CCA", subjectId: S_CCA, day, periodId: p.id });
+    }
+    return { ...p, fixedDay: null };
+  });
+
   const availability = new Set<string>();
   for (const r of get("Availability")) {
     if (r.teacher_id && r.day && r.period_id) {
@@ -134,7 +169,8 @@ export function parseTabs(sheetId: string, map: Map<string, string[][]>): Loaded
   const data: SchoolData = {
     classes,
     links,
-    periods,
+    periods: cleanedPeriods,
+    fixedBlocks,
     teachers,
     assignments,
     availability,
@@ -163,6 +199,7 @@ export function parseTabs(sheetId: string, map: Map<string, string[][]>): Loaded
     tempChanges,
     absent: get("AbsentList").map((r) => r.teacher_id).filter(Boolean),
     meta,
+    needsMigration,
   };
 }
 
@@ -186,6 +223,17 @@ export async function loadAll(force = false): Promise<LoadedData> {
     ranges: TAB_LIST,
   });
   const value = parseTabs(sheetId, tabMap(res.data.valueRanges));
+  if (value.needsMigration) {
+    await writeTab("Periods", [
+      TABS.Periods,
+      ...value.data.periods.map((p) => [p.id, p.start, p.end, ""]),
+    ]);
+    await writeTab("FixedPeriods", [
+      TABS.FixedPeriods,
+      ...value.data.fixedBlocks.map((b) => [b.id, b.name, b.day, b.periodId]),
+    ]);
+    value.needsMigration = false;
+  }
   adminCache.set(sheetId, value);
   return value;
 }
@@ -198,8 +246,27 @@ export async function loadPublic(sheetId: string): Promise<LoadedData> {
   const hit = publicCache.get(sheetId);
   if (hit && Date.now() - hit.at < 60_000) return hit.value;
   const sheets = getPublicSheetClient();
-  const res = await sheets.spreadsheets.values.batchGet({ spreadsheetId: sheetId, ranges: TAB_LIST });
-  const value = parseTabs(sheetId, tabMap(res.data.valueRanges));
+  let valueRanges: any[] | undefined;
+  try {
+    const res = await sheets.spreadsheets.values.batchGet({
+      spreadsheetId: sheetId,
+      ranges: TAB_LIST,
+    });
+    valueRanges = res.data.valueRanges;
+  } catch {
+    // Older sheets may lack a tab (e.g. FixedPeriods); read each tab and skip missing ones.
+    valueRanges = await Promise.all(
+      TAB_LIST.map(async (tab) => {
+        try {
+          const r = await sheets.spreadsheets.values.get({ spreadsheetId: sheetId, range: tab });
+          return { values: r.data.values ?? [] };
+        } catch {
+          return { values: [] };
+        }
+      })
+    );
+  }
+  const value = parseTabs(sheetId, tabMap(valueRanges));
   publicCache.set(sheetId, { at: Date.now(), value });
   return value;
 }

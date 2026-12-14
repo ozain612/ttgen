@@ -17,9 +17,9 @@ export default function LoadDefaultsButton() {
         return;
       }
       setMsg(
-        res.addedClasses || res.addedPeriods
-          ? `Added ${res.addedClasses} classes and ${res.addedPeriods} periods.`
-          : "All default classes and periods are already present."
+        res.addedClasses || res.addedPeriods || res.addedFixed
+          ? `Added ${res.addedClasses} classes, ${res.addedPeriods} periods and ${res.addedFixed} fixed periods.`
+          : "All default classes, periods and fixed periods are already present."
       );
     } finally {
       setBusy(false);

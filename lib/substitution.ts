@@ -27,6 +27,7 @@ function substituteOnce(
   const rng = makeRng(seed);
   const absent = new Set(absentIds);
   const temp: Entry[] = master.map((e) => ({ ...e }));
+  const fixedSlots = new Set(data.fixedBlocks.map((f) => `${f.day}|${f.periodId}`));
 
   // teacher occupancy in the temp timetable
   const occ = new Set<string>();
@@ -54,6 +55,7 @@ function substituteOnce(
     for (const day of DAYS) {
       const jobs = temp.filter((e) => e.teacherId === absentId && e.day === day);
       for (const job of jobs) {
+        if (fixedSlots.has(`${day}|${job.periodId}`)) continue;
         const slot = slotKey(absentId, day, job.periodId);
         const originalSubjectId = job.subjectId;
         occ.delete(slot); // absent teacher's slot is now free of them

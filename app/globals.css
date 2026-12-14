@@ -178,6 +178,14 @@ th {
 .avail td.off {
   background: #fff;
 }
+.avail td.fixed {
+  background: #c8c8c8;
+  color: #000;
+  cursor: default;
+  font-size: 9px;
+  line-height: 1.1;
+  padding: 2px;
+}
 
 /* Timetable grid */
 .tt {

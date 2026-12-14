@@ -31,6 +31,10 @@ const map = new Map<string, string[][]>([
     tab(["teacher_id", "day", "period_id"], ["T001", "Monday", "P1"], ["T002", "Tuesday", "P2"]),
   ],
   [
+    "FixedPeriods",
+    tab(["id", "name", "day", "period_id"], ["ASSEMBLY", "Assembly", "Monday", "P2"]),
+  ],
+  [
     "MasterTimetable",
     tab(
       ["class_id", "day", "period_id", "subject_id", "teacher_id"],
@@ -65,8 +69,13 @@ assert.deepEqual(
   ["P0", "P1", "P2"],
   "periods sorted by start time"
 );
-assert.equal(loaded.data.periods[0].fixedDay, "Saturday", "fixed day parsed");
-assert.equal(loaded.data.periods[1].fixedDay, null, "empty fixed day -> null");
+assert.equal(loaded.data.periods[0].fixedDay, null, "legacy fixed day cleared");
+assert.equal(loaded.needsMigration, true, "legacy fixed day triggers migration");
+assert.deepEqual(
+  loaded.data.fixedBlocks.map((b) => `${b.subjectId}|${b.day}|${b.periodId}`).sort(),
+  ["F_ASSEMBLY|Monday|P2", "S_CCA|Saturday|P0"],
+  "fixed blocks parsed and legacy period migrated to CCA"
+);
 
 assert.ok(loaded.data.availability.has("T001|Monday|P1"), "availability key");
 assert.equal(loaded.data.availability.size, 2, "availability size");

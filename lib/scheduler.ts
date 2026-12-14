@@ -106,7 +106,7 @@ export function generateOnce(
   balance = true
 ): RunResult {
   const rng = makeRng(seed);
-  const { classes, periods, teachers, assignments, availability } = data;
+  const { classes, periods, fixedBlocks, teachers, assignments, availability } = data;
 
   const entries: Entry[] = [];
   const warnings: Warning[] = [];
@@ -166,16 +166,15 @@ export function generateOnce(
     return { picks, missing };
   };
 
-  // 1. Fixed periods (CCA) for every class
-  const fixed = periods.filter((p) => p.fixedDay);
+  // 1. Fixed blocks (e.g. CCA) for every class, always first. No teacher is consumed.
   for (const c of classes)
-    for (const p of fixed)
-      book(c.id, p.fixedDay!, p.id, [{ subjectId: S_CCA, teacherId: null }]);
+    for (const f of fixedBlocks)
+      book(c.id, f.day, f.periodId, [{ subjectId: f.subjectId, teacherId: null }]);
 
   // 2. Class-teacher periods in the first period of each day
   if (periods.length === 0) throw new Error("No periods defined.");
   const firstId = periods[0].id;
-  const fixedLookup = new Set(fixed.map((p) => `${p.fixedDay}|${p.id}`));
+  const fixedLookup = new Set(fixedBlocks.map((f) => `${f.day}|${f.periodId}`));
 
   for (const t of teachers) {
     if (!t.classTeacherOf) continue;
@@ -282,7 +281,13 @@ export function scoreTimetable(entries: Entry[]): Score {
   for (const e of entries) {
     if (e.subjectId === S_STUDY) study++;
     else if (e.subjectId === S_PROXY) proxy++;
-    if (e.subjectId === S_CCA || e.subjectId === S_STUDY || e.subjectId === S_PROXY) continue;
+    if (
+      e.subjectId === S_CCA ||
+      e.subjectId === S_STUDY ||
+      e.subjectId === S_PROXY ||
+      e.subjectId.startsWith("F_")
+    )
+      continue;
 
     const k = `${e.classId}|${e.day}|${e.subjectId}`;
     perDay.set(k, (perDay.get(k) ?? 0) + 1);

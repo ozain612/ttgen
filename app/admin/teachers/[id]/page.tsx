@@ -32,6 +32,7 @@ export default async function EditTeacherPage({
       classes={loaded.classes}
       subjects={loaded.subjects}
       periods={loaded.data.periods.map((p) => ({ id: p.id }))}
+      fixed={loaded.data.fixedBlocks.map((b) => ({ day: b.day, periodId: b.periodId, name: b.name }))}
     />
   );
 }

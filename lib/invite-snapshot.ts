@@ -37,6 +37,7 @@ export function buildInviteSnapshot(
     classes: current.classes,
     subjects: current.subjects,
     periods: current.data.periods.map((p) => ({ id: p.id })),
+    fixed: current.data.fixedBlocks.map((b) => ({ day: b.day, periodId: b.periodId, name: b.name })),
     teachers: snapshotTeachers(current),
   };
 }

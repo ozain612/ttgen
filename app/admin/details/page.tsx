@@ -21,8 +21,8 @@ export default function DetailsPage() {
 
       <h2>Default data</h2>
       <p className="muted">
-        Adds the built-in classes (1A–12D) and periods (P1–P8) that are missing. It never
-        overwrites or deletes existing rows.
+        Adds the built-in classes (1A–12D), periods (P1–P8) and fixed periods (CCA) that are
+        missing. It never overwrites or deletes existing rows.
       </p>
       <LoadDefaultsButton />
     </div>

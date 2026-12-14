@@ -21,10 +21,10 @@ export const DEFAULT_CLASSES: DefaultClass[] = (() => {
   return out;
 })();
 
-/** P1-P8. Lunch 11:00-11:30 is not a period. P1 & P2 are fixed to Saturday (CCA). */
+/** P1-P8. Lunch 11:00-11:30 is not a period. Fixed blocks live in FixedPeriods. */
 export const DEFAULT_PERIODS: DefaultPeriod[] = [
-  { id: "P1", start: "09:00", end: "09:40", fixedDay: "Saturday" },
-  { id: "P2", start: "09:40", end: "10:20", fixedDay: "Saturday" },
+  { id: "P1", start: "09:00", end: "09:40", fixedDay: null },
+  { id: "P2", start: "09:40", end: "10:20", fixedDay: null },
   { id: "P3", start: "10:20", end: "11:00", fixedDay: null },
   { id: "P4", start: "11:30", end: "12:10", fixedDay: null },
   { id: "P5", start: "12:10", end: "12:50", fixedDay: null },
@@ -33,10 +33,24 @@ export const DEFAULT_PERIODS: DefaultPeriod[] = [
   { id: "P8", start: "14:10", end: "14:50", fixedDay: null },
 ];
 
+export interface DefaultFixedPeriod {
+  id: string;
+  name: string;
+  day: string;
+  periodId: string;
+}
+
+/** CCA runs for every class on Saturday P1 and P2. */
+export const DEFAULT_FIXED_PERIODS: DefaultFixedPeriod[] = [
+  { id: "CCA", name: "CCA", day: "Saturday", periodId: "P1" },
+  { id: "CCA", name: "CCA", day: "Saturday", periodId: "P2" },
+];
+
 /* Header rows + seed helpers shared by sheet creation and the idempotent loader. */
 
 export const CLASSES_HEADER = ["id", "name"];
 export const PERIODS_HEADER = ["id", "start", "end", "fixed_day"];
+export const FIXED_PERIODS_HEADER = ["id", "name", "day", "period_id"];
 export const SUBJECTS_HEADER = ["id", "name"];
 
 /** Built-in system subjects seeded into a new sheet. */
@@ -52,4 +66,8 @@ export function seedClassRows(): string[][] {
 
 export function seedPeriodRows(): string[][] {
   return DEFAULT_PERIODS.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""]);
+}
+
+export function seedFixedPeriodRows(): string[][] {
+  return DEFAULT_FIXED_PERIODS.map((f) => [f.id, f.name, f.day, f.periodId]);
 }

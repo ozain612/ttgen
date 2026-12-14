@@ -1,12 +1,13 @@
-import { DAYS, SchoolData, slotKey, Teacher, Assignment, Day } from "./types";
+import { DAYS, S_CCA, SchoolData, slotKey, Teacher, Assignment } from "./types";
 import { generateBest, generateOnce } from "./scheduler";
 import { runSubstitution } from "./substitution";
 
-// --- synthetic school: 8 classes, 8 periods (last = CCA on Saturday... fixed), 16 teachers ---
+// --- synthetic school: 8 classes, 8 periods, CCA fixed on Friday P8, 16 teachers ---
 const classes = Array.from({ length: 8 }, (_, i) => ({ id: `C${i + 1}`, name: `Class ${i + 1}` }));
 const periods = Array.from({ length: 8 }, (_, i) => ({
-  id: `P${i + 1}`, start: "", end: "", fixedDay: (i === 7 ? "Friday" : null) as Day | null,
+  id: `P${i + 1}`, start: "", end: "", fixedDay: null,
 }));
+const fixedBlocks = [{ id: "CCA", name: "CCA", subjectId: S_CCA, day: "Friday" as const, periodId: "P8" }];
 const subjects = ["ENG", "MAT", "SCI", "SST", "HIN", "CS", "ART"];
 const teachers: Teacher[] = [];
 const assignments: Assignment[] = [];
@@ -40,7 +41,7 @@ const links = [
   { classId: "C1", subjectA: "ENG", subjectB: "ART" },
   { classId: "C3", subjectA: "CS", subjectB: "SCI" },
 ];
-const data: SchoolData = { classes, periods, teachers, assignments, availability, links };
+const data: SchoolData = { classes, periods, fixedBlocks, teachers, assignments, availability, links };
 
 // --- compare v1 behaviour (single random run) vs best-of-40, over 10 trials ---
 let v1 = 0, v2 = 0, v1s = 0, v2s = 0, v1p = 0, v2p = 0, ms = 0;

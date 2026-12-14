@@ -12,12 +12,34 @@ export const S_CCA = "S_CCA";
 export const S_STUDY = "S_STUDY";
 export const S_PROXY = "S_PROXY";
 
+/** Subject id used by a fixed block: S_CCA for CCA, otherwise F_ + name slug. */
+export function fixedSubjectId(name: string): string {
+  const clean = name.trim();
+  if (clean.toUpperCase() === "CCA") return S_CCA;
+  const slug = clean
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return `F_${slug || "BLOCK"}`;
+}
+
 export interface Period {
   id: string;
   start: string;
   end: string;
-  /** Day this period is fixed to (e.g. CCA), or null if a normal period */
+  /** Legacy: old sheets stored the fixed day on the period. Migrated to FixedPeriods. */
   fixedDay: Day | null;
+}
+
+/** One named block (e.g. CCA) placed on a day + period for every class. */
+export interface FixedBlock {
+  /** Grouping id from the FixedPeriods sheet (e.g. "CCA") */
+  id: string;
+  name: string;
+  /** Subject id shown in timetable cells: S_CCA for CCA, otherwise F_<name> */
+  subjectId: string;
+  day: Day;
+  periodId: string;
 }
 
 export interface Assignment {
@@ -54,6 +76,8 @@ export interface SchoolData {
   links: SubjectLink[];
   /** MUST be sorted in school order; the first one is "first period" */
   periods: Period[];
+  /** Named blocks always placed for every class (e.g. CCA on Saturday P1/P2). */
+  fixedBlocks: FixedBlock[];
   teachers: Teacher[];
   assignments: Assignment[];
   /** Set of "teacherId|day|periodId" keys where the teacher is AVAILABLE */

@@ -16,13 +16,17 @@ export default function PendingList({
   classes,
   subjects,
   periods,
+  fixed,
   existingNames,
+  existingSubjectNames,
 }: {
   submissions: PendingSubmission[];
   classes: Named[];
   subjects: Named[];
   periods: { id: string }[];
+  fixed: { day: string; periodId: string; name: string }[];
   existingNames: string[];
+  existingSubjectNames: string[];
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -33,6 +37,16 @@ export default function PendingList({
     name || subjects.find((s) => s.id === id)?.name || id;
   const classNameOf = (id: string) => classes.find((c) => c.id === id)?.name ?? id;
   const lower = new Set(existingNames.map((n) => n.toLowerCase()));
+  const lowerSubjects = new Set(existingSubjectNames.map((n) => n.trim().toLowerCase()));
+  const nearDuplicateSubjects = (s: PendingSubmission) =>
+    [
+      ...new Set(
+        s.rows
+          .filter((r) => !r.subjectId || !subjects.some((x) => x.id === r.subjectId))
+          .map((r) => r.subjectName.trim())
+          .filter((n) => n && lowerSubjects.has(n.toLowerCase()))
+      ),
+    ];
 
   async function run(fn: () => Promise<{ ok: boolean; error?: string }>) {
     setBusy(true);
@@ -62,6 +76,7 @@ export default function PendingList({
 
       {submissions.map((s) => {
         const duplicate = !s.targetTeacherId && lower.has(s.name.toLowerCase());
+        const nearSubjects = nearDuplicateSubjects(s);
         return (
           <div className="card" key={s.id}>
             <div className="topbar" style={{ borderBottom: "none", marginBottom: 6 }}>
@@ -72,6 +87,12 @@ export default function PendingList({
             </div>
 
             {duplicate ? <p className="warn">A teacher named “{s.name}” already exists.</p> : null}
+            {nearSubjects.length > 0 ? (
+              <p className="warn">
+                Subject near-duplicate: {nearSubjects.join(", ")} already exists. Approving will
+                reuse the existing subject.
+              </p>
+            ) : null}
 
             {s.type === "change" && s.original ? (
               <table>
@@ -126,6 +147,7 @@ export default function PendingList({
                   classes={classes}
                   subjects={subjects}
                   periods={periods}
+                  fixed={fixed}
                   initial={{
                     name: s.name,
                     classTeacherOf: s.classTeacherOf,

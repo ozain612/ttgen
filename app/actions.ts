@@ -9,8 +9,8 @@ import {
   type LoadedData,
 } from "@/lib/data";
 import { runSubstitution } from "@/lib/substitution";
-import { DAYS } from "@/lib/types";
-import { DEFAULT_CLASSES, DEFAULT_PERIODS } from "@/lib/defaults";
+import { DAYS, FixedBlock, fixedSubjectId } from "@/lib/types";
+import { DEFAULT_CLASSES, DEFAULT_FIXED_PERIODS, DEFAULT_PERIODS } from "@/lib/defaults";
 import { refreshInviteSnapshot } from "@/lib/invite-snapshot";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -27,6 +27,7 @@ const H = {
   Assignments: ["teacher_id", "class_id", "subject_id"],
   ClassLinks: ["class_id", "subject_a", "subject_b"],
   Periods: ["id", "start", "end", "fixed_day"],
+  FixedPeriods: ["id", "name", "day", "period_id"],
   Availability: ["teacher_id", "day", "period_id"],
 };
 
@@ -187,14 +188,11 @@ export async function deleteClass(id: string): Promise<ActionResult> {
 /* ------------------------------- periods ------------------------------- */
 
 export async function savePeriod(
-  input: { id: string; start: string; end: string; fixedDay: string | null },
+  input: { id: string; start: string; end: string },
   isNew: boolean
 ): Promise<ActionResult> {
   const id = input.id.trim();
   if (!id) return { ok: false, error: "Period ID is required." };
-  if (input.fixedDay && !(DAYS as readonly string[]).includes(input.fixedDay)) {
-    return { ok: false, error: "A fixed period needs a valid day." };
-  }
 
   const current = await loadAll(true);
   if (isNew && current.data.periods.some((p) => p.id === id)) {
@@ -202,7 +200,7 @@ export async function savePeriod(
   }
 
   const periods = current.data.periods.map((p) => ({ ...p }));
-  const rec = { id, start: input.start.trim(), end: input.end.trim(), fixedDay: (input.fixedDay || null) as any };
+  const rec = { id, start: input.start.trim(), end: input.end.trim(), fixedDay: null };
   const idx = periods.findIndex((p) => p.id === id);
   if (idx >= 0) periods[idx] = rec;
   else periods.push(rec);
@@ -210,7 +208,7 @@ export async function savePeriod(
 
   await writeTab("Periods", [
     H.Periods,
-    ...periods.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""]),
+    ...periods.map((p) => [p.id, p.start, p.end, ""]),
   ]);
   await refreshInvite();
   revalidatePath("/admin/periods");
@@ -223,9 +221,61 @@ export async function deletePeriod(id: string): Promise<ActionResult> {
   const availability = new Set(
     [...current.data.availability].filter((k) => k.split("|")[2] !== id)
   );
-  await writeTab("Periods", [H.Periods, ...periods.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""])]);
+  await writeTab("Periods", [H.Periods, ...periods.map((p) => [p.id, p.start, p.end, ""])]);
   await writeTab("Availability", [H.Availability, ...[...availability].map((k) => k.split("|"))]);
   await refreshInvite();
+  revalidatePath("/admin/periods");
+  return { ok: true };
+}
+
+/* ---------------------------- fixed periods ---------------------------- */
+
+function fixedRows(blocks: FixedBlock[]): string[][] {
+  return [
+    H.FixedPeriods,
+    ...blocks.map((b) => [b.id, b.name, b.day, b.periodId]),
+  ];
+}
+
+export async function saveFixedPeriod(
+  input: { id: string; name: string; days: string[]; periodIds: string[] },
+  isNew: boolean
+): Promise<ActionResult> {
+  const name = input.name.trim().replace(/\s+/g, " ");
+  if (!name) return { ok: false, error: "Name is required." };
+  const days = [...new Set(input.days)].filter((d) =>
+    (DAYS as readonly string[]).includes(d)
+  );
+  const periodIds = [...new Set(input.periodIds)];
+  if (days.length === 0) return { ok: false, error: "Pick at least one day." };
+  if (periodIds.length === 0) return { ok: false, error: "Pick at least one period." };
+
+  const current = await loadAll(true);
+  const validPeriods = new Set(current.data.periods.map((p) => p.id));
+  if (periodIds.some((p) => !validPeriods.has(p))) {
+    return { ok: false, error: "Unknown period." };
+  }
+
+  const id = isNew ? subjectIdFromName(name) : input.id.trim();
+  if (!id) return { ok: false, error: "Name is required." };
+  if (isNew && current.data.fixedBlocks.some((b) => b.id === id)) {
+    return { ok: false, error: `A fixed period named ${name} already exists.` };
+  }
+
+  const blocks = current.data.fixedBlocks.filter((b) => b.id !== id);
+  for (const day of days as FixedBlock["day"][])
+    for (const periodId of periodIds)
+      blocks.push({ id, name, subjectId: fixedSubjectId(name), day, periodId });
+
+  await writeTab("FixedPeriods", fixedRows(blocks));
+  revalidatePath("/admin/periods");
+  return { ok: true };
+}
+
+export async function deleteFixedPeriod(id: string): Promise<ActionResult> {
+  const current = await loadAll(true);
+  const blocks = current.data.fixedBlocks.filter((b) => b.id !== id);
+  await writeTab("FixedPeriods", fixedRows(blocks));
   revalidatePath("/admin/periods");
   return { ok: true };
 }
@@ -233,11 +283,12 @@ export async function deletePeriod(id: string): Promise<ActionResult> {
 /* ------------------------------- defaults ------------------------------- */
 
 /**
- * Add the built-in classes (1A..12D) and periods (P1..P8) that are missing.
- * Idempotent: existing rows are kept as-is; nothing is overwritten or deleted.
+ * Add the built-in classes (1A..12D), periods (P1..P8) and fixed periods (CCA) that are
+ * missing. Idempotent: existing rows are kept as-is; nothing is overwritten or deleted.
  */
 export async function loadDefaults(): Promise<
-  { ok: true; addedClasses: number; addedPeriods: number } | { ok: false; error: string }
+  | { ok: true; addedClasses: number; addedPeriods: number; addedFixed: number }
+  | { ok: false; error: string }
 > {
   const current = await loadAll(true);
 
@@ -246,6 +297,13 @@ export async function loadDefaults(): Promise<
 
   const havePeriods = new Set(current.data.periods.map((p) => p.id));
   const addPeriods = DEFAULT_PERIODS.filter((p) => !havePeriods.has(p.id));
+
+  const haveFixed = new Set(
+    current.data.fixedBlocks.map((b) => `${b.id}|${b.day}|${b.periodId}`)
+  );
+  const addFixed = DEFAULT_FIXED_PERIODS.filter(
+    (f) => !haveFixed.has(`${f.id}|${f.day}|${f.periodId}`)
+  );
 
   if (addClasses.length) {
     await writeTab("Classes", [
@@ -257,19 +315,32 @@ export async function loadDefaults(): Promise<
 
   if (addPeriods.length) {
     const rows = [
-      ...current.data.periods.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""]),
-      ...addPeriods.map((p) => [p.id, p.start, p.end, p.fixedDay ?? ""]),
+      ...current.data.periods.map((p) => [p.id, p.start, p.end, ""]),
+      ...addPeriods.map((p) => [p.id, p.start, p.end, ""]),
     ];
     rows.sort((a, b) => String(a[1] || "99:99").localeCompare(String(b[1] || "99:99")));
     await writeTab("Periods", [H.Periods, ...rows]);
   }
 
-  if (addClasses.length || addPeriods.length) await refreshInvite();
+  if (addFixed.length) {
+    await writeTab("FixedPeriods", [
+      H.FixedPeriods,
+      ...current.data.fixedBlocks.map((b) => [b.id, b.name, b.day, b.periodId]),
+      ...addFixed.map((f) => [f.id, f.name, f.day, f.periodId]),
+    ]);
+  }
+
+  if (addClasses.length || addPeriods.length || addFixed.length) await refreshInvite();
 
   revalidatePath("/admin/details");
   revalidatePath("/admin/classes");
   revalidatePath("/admin/periods");
-  return { ok: true, addedClasses: addClasses.length, addedPeriods: addPeriods.length };
+  return {
+    ok: true,
+    addedClasses: addClasses.length,
+    addedPeriods: addPeriods.length,
+    addedFixed: addFixed.length,
+  };
 }
 
 /* ------------------------------- absent list + substitution ------------------------------- */

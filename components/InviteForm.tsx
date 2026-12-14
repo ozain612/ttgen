@@ -17,6 +17,7 @@ export default function InviteForm({
   classes,
   subjects,
   periods,
+  fixed,
   initial,
   submitLabel,
   successMessage,
@@ -25,6 +26,7 @@ export default function InviteForm({
   classes: Named[];
   subjects: Named[];
   periods: { id: string }[];
+  fixed: { day: string; periodId: string; name: string }[];
   initial: InvitePayload;
   submitLabel: string;
   successMessage: string;
@@ -34,35 +36,38 @@ export default function InviteForm({
   const [classTeacherOf, setClassTeacherOf] = useState(initial.classTeacherOf ?? "");
   const [rows, setRows] = useState<PendingRow[]>(initial.rows);
   const [availability, setAvailability] = useState<string[]>(initial.availability);
-  const subjectOptions = subjects.filter((s) => !HIDDEN_SUBJECTS.has(s.id));
+  const subjectOptions = subjects.filter(
+    (s) => !HIDDEN_SUBJECTS.has(s.id) && !s.id.startsWith("F_")
+  );
   const [pickClass, setPickClass] = useState(classes[0]?.id ?? "");
-  const [pickSubject, setPickSubject] = useState(subjectOptions[0]?.id ?? "");
+  const [pickSubject, setPickSubject] = useState("");
+  const [otherName, setOtherName] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const ready = classes.length > 0 && periods.length > 0;
 
-  function onSubjectPick(value: string) {
-    if (value === "__other__") {
-      const entered = prompt("New subject name:");
-      if (!entered) return;
-      setPickSubject(`__new__:${entered}`);
-      return;
-    }
-    setPickSubject(value);
-  }
-
   function addRow() {
     if (!pickClass) return;
-    let subjectId = pickSubject;
-    let subjectName = subjects.find((s) => s.id === pickSubject)?.name ?? pickSubject;
-    if (pickSubject.startsWith("__new__:")) {
-      subjectName = pickSubject.slice("__new__:".length).trim();
-      subjectId = "";
+    let subjectId = "";
+    let subjectName = "";
+    if (pickSubject === "__other__") {
+      subjectName = otherName.trim().replace(/\s+/g, " ");
+      if (!subjectName) return;
+    } else {
+      subjectId = pickSubject;
+      if (!subjectId) return;
+      subjectName = subjects.find((s) => s.id === subjectId)?.name ?? subjectId;
     }
-    if (!subjectId && !subjectName) return;
-    if (rows.some((r) => r.classId === pickClass && (r.subjectId === subjectId && r.subjectName === subjectName))) return;
+    const dup = rows.some((r) =>
+      r.classId === pickClass &&
+      (subjectId
+        ? r.subjectId === subjectId
+        : r.subjectName.trim().toLowerCase() === subjectName.toLowerCase())
+    );
+    if (dup) return;
     setRows([...rows, { classId: pickClass, subjectId, subjectName }]);
+    if (pickSubject === "__other__") setOtherName("");
   }
 
   const classNameOf = (id: string) => classes.find((c) => c.id === id)?.name ?? id;
@@ -125,7 +130,10 @@ export default function InviteForm({
             </option>
           ))}
         </select>{" "}
-        <select value={pickSubject} onChange={(e) => onSubjectPick(e.target.value)}>
+        <select value={pickSubject} onChange={(e) => setPickSubject(e.target.value)}>
+          <option value="" disabled>
+            Select subject...
+          </option>
           {subjectOptions.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -133,6 +141,14 @@ export default function InviteForm({
           ))}
           <option value="__other__">Other…</option>
         </select>{" "}
+        {pickSubject === "__other__" ? (
+          <input
+            type="text"
+            placeholder="Subject name"
+            value={otherName}
+            onChange={(e) => setOtherName(e.target.value)}
+          />
+        ) : null}{" "}
         <button type="button" onClick={addRow}>
           + Add row
         </button>
@@ -165,7 +181,7 @@ export default function InviteForm({
       )}
 
       <h2>Weekly Availability</h2>
-      <AvailabilityGrid periods={periods} value={availability} onChange={setAvailability} />
+      <AvailabilityGrid periods={periods} value={availability} onChange={setAvailability} fixed={fixed} />
 
       <div style={{ marginTop: 20 }}>
         <button onClick={submit} disabled={busy || !ready}>

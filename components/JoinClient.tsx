@@ -22,7 +22,7 @@ export default function JoinClient({
   invite: InviteState;
   pending: PendingSubmission[];
 }) {
-  const { classes, subjects, periods, teachers, secret } = invite;
+  const { classes, subjects, periods, fixed, teachers, secret } = invite;
 
   const [editing, setEditing] = useState(false);
   const [term, setTerm] = useState("");
@@ -140,6 +140,7 @@ export default function JoinClient({
         classes={classes as Named[]}
         subjects={subjects as Named[]}
         periods={periods}
+        fixed={fixed ?? []}
         initial={formInitial}
         submitLabel={target ? "Submit changes" : "Submit"}
         successMessage="Sent to the admin for approval."

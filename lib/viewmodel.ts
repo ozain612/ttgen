@@ -25,13 +25,16 @@ export interface Grid {
 
 export function makeLookups(loaded: LoadedData) {
   const subject = new Map(loaded.subjects.map((s) => [s.id, s.name]));
+  const fixed = new Map(loaded.data.fixedBlocks.map((f) => [f.subjectId, f.name]));
+  const fixedIds = new Set(loaded.data.fixedBlocks.map((f) => f.subjectId));
   const teacher = new Map(loaded.teachers.map((t) => [t.id, t.name]));
   const className = new Map(loaded.classes.map((c) => [c.id, c.name]));
   const subjectName = (id: string) =>
-    id === S_CCA ? "CCA" : id === S_STUDY ? "Study Period" : id === S_PROXY ? "Proxy" : subject.get(id) ?? id;
+    fixed.get(id) ??
+    (id === S_CCA ? "CCA" : id === S_STUDY ? "Study Period" : id === S_PROXY ? "Proxy" : subject.get(id) ?? id);
   const teacherName = (id: string | null) => (id ? teacher.get(id) ?? id : "");
   const classNameOf = (id: string) => className.get(id) ?? id;
-  return { subjectName, teacherName, classNameOf };
+  return { subjectName, teacherName, classNameOf, fixedIds };
 }
 
 function groupByClassSlot(entries: Entry[]): Map<string, Entry[]> {
@@ -71,7 +74,7 @@ export function buildClassGrid(
   entries: Entry[],
   changed?: Set<string>
 ): Grid {
-  const { subjectName, teacherName, classNameOf } = makeLookups(loaded);
+  const { subjectName, teacherName, classNameOf, fixedIds } = makeLookups(loaded);
   const periods = periodCols(loaded);
   const rows = emptyRows(periods);
   const slotMap = groupByClassSlot(entries);
@@ -83,7 +86,9 @@ export function buildClassGrid(
       const list = slotMap.get(key);
       if (!list || list.length === 0) return;
       const isChanged = changed?.has(key) ?? false;
-      const special = list.some((e) => e.subjectId === S_CCA || e.subjectId === S_PROXY);
+      const special = list.some(
+        (e) => e.subjectId === S_CCA || e.subjectId === S_PROXY || fixedIds.has(e.subjectId)
+      );
       rows[di].cells[pi] = {
         special,
         changed: isChanged,
@@ -97,7 +102,7 @@ export function buildClassGrid(
 
 /** Master timetable for one teacher. */
 export function buildTeacherGrid(loaded: LoadedData, teacherId: string, entries: Entry[]): Grid {
-  const { subjectName, classNameOf, teacherName } = makeLookups(loaded);
+  const { subjectName, classNameOf, teacherName, fixedIds } = makeLookups(loaded);
   const periods = periodCols(loaded);
   const rows = emptyRows(periods);
   const slotMap = groupByTeacherSlot(entries);
@@ -107,7 +112,9 @@ export function buildTeacherGrid(loaded: LoadedData, teacherId: string, entries:
       const key = slotKey(teacherId, day, p.id);
       const list = slotMap.get(key);
       if (!list || list.length === 0) return;
-      const special = list.some((e) => e.subjectId === S_CCA || e.subjectId === S_PROXY);
+      const special = list.some(
+        (e) => e.subjectId === S_CCA || e.subjectId === S_PROXY || fixedIds.has(e.subjectId)
+      );
       rows[di].cells[pi] = {
         special,
         changed: false,

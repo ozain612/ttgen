@@ -16,3 +16,8 @@ next-env.d.ts
 .env*
 
 *.log
+
+# Playwright
+test-results
+playwright-report
+blob-report

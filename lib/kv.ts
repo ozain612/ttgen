@@ -21,6 +21,8 @@ export interface InviteState {
   classes: Named[];
   subjects: Named[];
   periods: { id: string }[];
+  /** Fixed blocks, shown (and locked) on the availability grid */
+  fixed: { day: string; periodId: string; name: string }[];
   /** approved teachers, for the "Already submitted? Edit" search */
   teachers: InviteTeacher[];
 }

@@ -25,9 +25,10 @@ interface TeacherFormProps {
   classes: Named[];
   subjects: Named[];
   periods: { id: string }[];
+  fixed: { day: string; periodId: string; name: string }[];
 }
 
-export default function TeacherForm({ isNew, initial, classes, subjects, periods }: TeacherFormProps) {
+export default function TeacherForm({ isNew, initial, classes, subjects, periods, fixed }: TeacherFormProps) {
   const router = useRouter();
   const [id, setId] = useState(initial.id);
   const [name, setName] = useState(initial.name);
@@ -186,7 +187,7 @@ export default function TeacherForm({ isNew, initial, classes, subjects, periods
       )}
 
       <h2>Weekly Availability</h2>
-      <AvailabilityGrid periods={periods} value={availability} onChange={setAvailability} />
+      <AvailabilityGrid periods={periods} value={availability} onChange={setAvailability} fixed={fixed} />
 
       <div style={{ marginTop: 20 }}>
         <button onClick={save} disabled={busy}>

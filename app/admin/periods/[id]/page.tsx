@@ -7,5 +7,5 @@ export default async function EditPeriodPage({ params }: { params: Promise<{ id:
   const loaded = await loadAll();
   const p = loaded.data.periods.find((x) => x.id === id);
   if (!p) notFound();
-  return <PeriodForm isNew={false} initial={{ id: p.id, start: p.start, end: p.end, fixedDay: p.fixedDay }} />;
+  return <PeriodForm isNew={false} initial={{ id: p.id, start: p.start, end: p.end }} />;
 }

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { DAYS } from "@/lib/types";
 import { savePeriod } from "@/app/actions";
 
 export default function PeriodForm({
@@ -10,25 +9,19 @@ export default function PeriodForm({
   initial,
 }: {
   isNew: boolean;
-  initial: { id: string; start: string; end: string; fixedDay: string | null };
+  initial: { id: string; start: string; end: string };
 }) {
   const router = useRouter();
   const [id, setId] = useState(initial.id);
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState(initial.end);
-  const [isFixed, setIsFixed] = useState(!!initial.fixedDay);
-  const [day, setDay] = useState(initial.fixedDay ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    if (isFixed && !day) {
-      setError("A fixed period needs a day.");
-      return;
-    }
     setBusy(true);
     setError("");
-    const res = await savePeriod({ id, start, end, fixedDay: isFixed ? day : null }, isNew);
+    const res = await savePeriod({ id, start, end }, isNew);
     setBusy(false);
     if (res.ok) router.push("/admin/periods");
     else setError(res.error);
@@ -53,22 +46,6 @@ export default function PeriodForm({
       <div className="form-row">
         <label>End Time</label>
         <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
-      </div>
-      <div className="form-row">
-        <label>
-          <input type="checkbox" checked={isFixed} onChange={(e) => setIsFixed(e.target.checked)} /> Is this a
-          fixed period?
-        </label>
-        {isFixed && (
-          <select value={day} onChange={(e) => setDay(e.target.value)}>
-            <option value="">— choose day —</option>
-            {DAYS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        )}
       </div>
 
       <div style={{ marginTop: 20 }}>

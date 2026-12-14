@@ -2,10 +2,12 @@ import { google } from "googleapis";
 import { getAccessToken } from "./session";
 import {
   CLASSES_HEADER,
+  FIXED_PERIODS_HEADER,
   PERIODS_HEADER,
   SUBJECTS_HEADER,
   SYSTEM_SUBJECTS,
   seedClassRows,
+  seedFixedPeriodRows,
   seedPeriodRows,
 } from "./defaults";
 import { ensureSheet } from "./ensure-sheet";
@@ -21,6 +23,7 @@ export const TABS: Record<string, string[]> = {
   Assignments: ["teacher_id", "class_id", "subject_id"],
   ClassLinks: ["class_id", "subject_a", "subject_b"],
   Periods: ["id", "start", "end", "fixed_day"],
+  FixedPeriods: ["id", "name", "day", "period_id"],
   Availability: ["teacher_id", "day", "period_id"],
   MasterTimetable: ["class_id", "day", "period_id", "subject_id", "teacher_id"],
   AbsentList: ["teacher_id"],
@@ -29,6 +32,9 @@ export const TABS: Record<string, string[]> = {
 };
 
 export const TAB_LIST = Object.keys(TABS);
+
+/** Tabs already guaranteed to exist on this warm instance (keyed by sheet id). */
+const ensuredTabs = new Set<string>();
 
 /** OAuth clients for the signed-in admin (drive.file scope). */
 export async function getClients() {
@@ -85,7 +91,13 @@ export async function createSheet(): Promise<string> {
       range: "Periods!A1",
       values: [PERIODS_HEADER, ...seedPeriodRows()],
     },
-    ...TAB_LIST.filter((t) => !["Subjects", "Classes", "Periods"].includes(t)).map((t) => ({
+    {
+      range: "FixedPeriods!A1",
+      values: [FIXED_PERIODS_HEADER, ...seedFixedPeriodRows()],
+    },
+    ...TAB_LIST.filter(
+      (t) => !["Subjects", "Classes", "Periods", "FixedPeriods"].includes(t)
+    ).map((t) => ({
       range: `${t}!A1`,
       values: [TABS[t]],
     })),
@@ -94,13 +106,46 @@ export async function createSheet(): Promise<string> {
     spreadsheetId: sheetId,
     requestBody: { valueInputOption: "RAW", data },
   });
+  ensuredTabs.add(sheetId);
   return sheetId;
+}
+
+/** Adds any tabs a sheet created by an older version is missing (e.g. FixedPeriods). */
+async function ensureTabs(sheetId: string): Promise<void> {
+  const { sheets } = await getClients();
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId: sheetId,
+    fields: "sheets.properties.title",
+  });
+  const have = new Set(
+    (meta.data.sheets ?? []).map((s) => s.properties?.title).filter(Boolean) as string[]
+  );
+  const missing = TAB_LIST.filter((t) => !have.has(t));
+  if (missing.length === 0) return;
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: sheetId,
+    requestBody: {
+      requests: missing.map((title) => ({ addSheet: { properties: { title } } })),
+    },
+  });
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId: sheetId,
+    requestBody: {
+      valueInputOption: "RAW",
+      data: missing.map((t) => ({ range: `${t}!A1`, values: [TABS[t]] })),
+    },
+  });
 }
 
 // No global id cache: findSheet/createSheet use the signed-in user's token, so a
 // cached id on a warm instance could point another admin at the wrong sheet.
 export async function getOrCreateSheet(): Promise<string> {
-  return ensureSheet(findSheet, createSheet);
+  const id = await ensureSheet(findSheet, createSheet);
+  if (!ensuredTabs.has(id)) {
+    await ensureTabs(id);
+    ensuredTabs.add(id);
+  }
+  return id;
 }
 
 export async function getSpreadsheetUrl(sheetId: string) {

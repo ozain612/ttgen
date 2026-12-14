@@ -21,7 +21,12 @@ export default async function PendingPage() {
           classes={loaded.classes}
           subjects={loaded.subjects}
           periods={loaded.data.periods.map((p) => ({ id: p.id }))}
+          fixed={loaded.data.fixedBlocks.map((b) => ({ day: b.day, periodId: b.periodId, name: b.name }))}
           existingNames={loaded.teachers.map((t) => t.name)}
+          existingSubjectNames={[
+            ...loaded.subjects.map((s) => s.name),
+            ...loaded.data.fixedBlocks.map((b) => b.name),
+          ]}
         />
       )}
     </div>
