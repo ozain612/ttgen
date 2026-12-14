@@ -1,7 +1,7 @@
 # ttgen — checkpoint
 
-Last updated: 2026-12-14 (defaults + invite auto-refresh)
-Current checkpoint: C8 done (waiting on Redis only)
+Last updated: 2026-12-14 (public home + first-sign-in setup)
+Current checkpoint: C10 done (waiting on Redis only)
 Production URLs: https://ttgen-delta.vercel.app  and  https://ttgen.phelwick.pro
 Repo: https://github.com/ozain612/ttgen
 
@@ -18,6 +18,7 @@ Repo: https://github.com/ozain612/ttgen
 | C7 | Share and viewer | DONE | 7d5fe9f |
 | C8 | Env, deploy, smoke test | DONE | c840438 |
 | C9 | Wrap-up | DONE | c840438 |
+| C10 | Public home, `/admin` dashboard, first-sign-in setup | DONE | b4bc274 |
 
 Status values: TODO, IN PROGRESS, DONE, BLOCKED.
 
@@ -65,6 +66,13 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   admin button appends only missing ids (idempotent, never overwrites/deletes).
 - Invite snapshot is derived from the sheet on demand (`lib/invite-snapshot.ts`) and refreshed
   after data changes and on each `/admin/teachers` load; only `secret` + `open` are preserved.
+- `/` is now a public home (intro + Admin sign-in button); the dashboard moved to `/admin`
+  (still guarded by the admin layout + middleware) and login redirects to `/admin`.
+- First sign-in creates and seeds the sheet inside `<Suspense fallback="Setting up your
+  timetable…">`, so the wait is visible; later sign-ins reuse it. The find-or-create rule is
+  in dependency-free `lib/ensure-sheet.ts`, tested by `npm run test:setup` (48 classes, 8
+  periods, reuse). Route-level loading files were avoided so nested admin pages do not flash
+  the setup state.
 
 ## Blockers
 - None for build/deploy. Google + Redis credentials are owner-provided (see manual steps).
@@ -101,6 +109,20 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   Typecheck + `test:lib` + `npm run build` pass. Generation with 48 classes / 8 periods / 288
   assignments: 2304/2304 entries, 0 warnings, 40 iterations in **406 ms**. Redeployed **Ready in
   59s**; live smoke test: `/login` 200 (Google sign-in), `/` 307, admin pages 302→`/login`,
+  `/join/invalidsecret` 200, `/v/invalidsheet[/class]` 200.
+- 2026-12-14 C10 public home + first-sign-in setup (commit b4bc274): `/` is now a public page
+  ("Timetable generator for schools." + black Admin sign-in button + teacher/viewer hints); the
+  dashboard moved to `app/admin/page.tsx` (title/email/sign-out/5 buttons unchanged) so `/admin`
+  is the real login landing. Login `redirectTo` and the four sub-page back links now point to
+  `/admin`; middleware matches `/admin` explicitly. The dashboard calls `getOrCreateSheet()`
+  inside `<Suspense fallback="Setting up your timetable…">`, so the first sign-in creates + seeds
+  the sheet (48 classes, 8 periods, system subjects) while the message shows, and later sign-ins
+  reuse it. Extracted dependency-free `lib/ensure-sheet.ts` (`ensureSheet(find, create)`) and
+  added `lib/defaults.ts` seed helpers/headers; `npm run test:setup` asserts 48 classes, 8
+  periods, Saturday P1/P2 and no re-create when a sheet exists. `tsc` clean, `test:lib` +
+  `test:setup` pass, `npm run build` OK (`/` static, `/admin` dynamic). Deployed **Ready in 1m**
+  (alias `ttgen.phelwick.pro`). Live smoke (both domains): `/` 200 with intro + Admin sign-in +
+  teacher hint, `/admin` 302 → `/login`, `/login` 200 with Google sign-in,
   `/join/invalidsecret` 200, `/v/invalidsheet[/class]` 200.
 
 ## How to resume after a crash

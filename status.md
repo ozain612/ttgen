@@ -40,8 +40,9 @@ a friendly Redis message; the rest of the app works.
   snapshot auto-refreshes on data changes and each `/admin/teachers` load; empty classes/periods
   shows a clear message.
 - README, `.env.example`, `.gitignore`, `.env.local` (with generated `AUTH_SECRET`).
-- Local production smoke test: `/login` 200, `/` → 307 redirect, `/join/invalid` 200
-  friendly, `/v/invalid` 200 friendly, `/v/invalid/class` 200 friendly.
+- Production smoke test (both domains): `/` 200 public home (intro + Admin sign-in), `/admin`
+  302 → `/login` when signed out, `/login` 200 with Google sign-in, `/join/invalidsecret` 200
+  friendly, `/v/invalidsheet` and `/v/invalidsheet/class` 200 friendly.
 
 ## Not done / blocked
 
