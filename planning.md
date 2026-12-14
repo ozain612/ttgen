@@ -22,7 +22,7 @@ Web version of the v1 Tkinter + MariaDB Timetable Generator. This file is the sp
 
 ## 3. Data: Google Sheets in the admin's own Drive
 
-- On first login the app **creates a spreadsheet "Timetable Generator Data" in the admin's Drive** with all tabs and headers, seeded with defaults: 48 classes (`1A`–`12D`) and 8 periods (`P1`–`P8`, with `P1`/`P2` fixed to Saturday for CCA). While this runs the dashboard shows "Setting up your timetable…".
+- On first login the app **creates a spreadsheet "Timetable Generator Data" in the admin's Drive** with all tabs and headers, seeded with defaults: 48 classes (`1A`–`12D`), 8 periods (`P1`–`P8`) and CCA fixed on Saturday `P1`/`P2`. While this runs the dashboard shows "Setting up your timetable…".
 - Scope: **`drive.file` only** (plus openid/email/profile). The Sheets API accepts `drive.file` for files the app created, so no broader Sheets scope is needed. `drive.file` is a non-sensitive scope: no Google app verification, and the OAuth consent screen can be set to **In production** so refresh tokens do not expire after 7 days.
 - On later logins the app finds the sheet again (Drive search for the app-created file, using an app property tag).
 - No service account, no database for core data.
@@ -36,7 +36,8 @@ Web version of the v1 Tkinter + MariaDB Timetable Generator. This file is the sp
 | Subjects | id, name (seed S_CCA, S_STUDY, S_PROXY) |
 | Assignments | teacher_id, class_id, subject_id |
 | ClassLinks | class_id, subject_a, subject_b |
-| Periods | id, start, end, fixed_day |
+| Periods | id, start, end, fixed_day (legacy; migrated to FixedPeriods) |
+| FixedPeriods | id, name, day, period_id (one row per day+period; e.g. CCA Saturday P1/P2) |
 | Availability | teacher_id, day, period_id (only AVAILABLE rows are stored) |
 | MasterTimetable | class_id, day, period_id, subject_id, teacher_id |
 | AbsentList | teacher_id |
@@ -63,7 +64,7 @@ New or changed vs v1:
 Port of `timetable_generator.py` and `substitution.py` to TypeScript, pure in-memory, no I/O. Runs in a Vercel API route.
 
 **Master generation**
-1. Book fixed periods (CCA) for all classes.
+1. Book fixed blocks (e.g. CCA) from `FixedPeriods` for all classes (no teacher consumed).
 2. Class teacher gets the first period of each day with their own class.
 3. Fill remaining slots per class/day/period: assigned subject teacher (available and free) → any free available teacher (Proxy) → Study Period.
 
@@ -111,12 +112,12 @@ Port of `timetable_generator.py` and `substitution.py` to TypeScript, pure in-me
 - **All classes:** same layout, one page per class, single file.
 - Works on the substituted view too (changed cells highlighted).
 - A slot with linked subjects lists each subject with its teacher in the same cell.
-- `CCA`/`Proxy` cells black with white text. Plain black-and-white layout.
+- Fixed-block (e.g. `CCA`) and `Proxy` cells black with white text. Plain black-and-white layout.
 - CSV export from v1 is kept.
 
 ## 9. UI style
 
-UI does not matter. Plain white background, black text, **black buttons**, plain tables/forms, one small CSS file, no UI library. Availability grid: white = off, black = on. Timetable grid: light-grey headers; `CCA`/`Proxy` black with white text; substituted changes light yellow.
+UI does not matter. Plain white background, black text, **black buttons**, plain tables/forms, one small CSS file, no UI library. Availability grid: white = off, black = on, fixed slots greyed with the block name. Timetable grid: light-grey headers; fixed blocks/`Proxy` black with white text; substituted changes light yellow.
 
 ## 10. Stack
 

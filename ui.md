@@ -4,9 +4,9 @@ Plain look everywhere: white background, black text, black buttons (white text),
 
 ## Shared pieces
 
-**Timetable grid** (used in views, viewer and PDF): rows = days (Mon–Sat), columns = periods, light-grey headers. Each cell: subject on line 1, teacher on line 2 (class on line 2 in teacher view). Linked subjects stack in the same cell (`CS – T1` / `Bio – T2`). `CCA` and `Proxy` cells are black with white text. Empty cells blank. In the substituted view, changed cells are light yellow.
+**Timetable grid** (used in views, viewer and PDF): rows = days (Mon–Sat), columns = periods, light-grey headers. Each cell: subject on line 1, teacher on line 2 (class on line 2 in teacher view). Linked subjects stack in the same cell (`CS – T1` / `Bio – T2`). Fixed blocks (e.g. `CCA`) and `Proxy` cells are black with white text; fixed cells have no teacher. Empty cells blank. In the substituted view, changed cells are light yellow.
 
-**Availability grid:** days (Mon–Sat) × periods, click a cell to toggle: white = off, black = on. Button **Apply Monday to All**.
+**Availability grid:** days (Mon–Sat) × periods, click a cell to toggle: white = off, black = on. Fixed blocks show as grey locked cells with the block name. Button **Apply Monday to All**.
 
 ## Admin pages
 
@@ -28,7 +28,7 @@ Plain look everywhere: white background, black text, black buttons (white text),
 
 ### `/admin/details`
 - Three buttons: **Manage Teachers**, **Manage Classes**, **Manage Class Timings**.
-- **Load default classes and periods** button: adds the 48 default classes (1A–12D) and 8 periods (P1–P8) if missing; safe to click more than once.
+- **Load default classes and periods** button: adds the 48 default classes (1A–12D), 8 periods (P1–P8) and the CCA fixed blocks (Saturday P1/P2) if missing; safe to click more than once.
 
 ### `/admin/teachers` (list)
 - **Add New Teacher** button.
@@ -46,7 +46,7 @@ Plain look everywhere: white background, black text, black buttons (white text),
 - One card per submission: name, class teacher of, classes + subjects, availability summary.
 - Change requests (from "Already submitted? Edit") show **old vs new** side by side.
 - Buttons per card: **Approve**, **Edit**, **Reject**. At the top: **Approve all**.
-- Warning on a card if the name looks like a duplicate of an existing teacher.
+- Warning on a card if the name looks like a duplicate of an existing teacher, or if a typed new subject (including a fixed-block name such as CCA) already exists.
 - On approve: teacher id is generated and shown; new subjects are created if needed.
 - Empty: "No pending submissions."
 
@@ -54,9 +54,11 @@ Plain look everywhere: white background, black text, black buttons (white text),
 - List: **Add New Class**, rows with **Edit** / **Delete** (confirm).
 - Form: Class ID (new only), Class Name, **Linked Subjects:** pick two subjects + **+ Add Link** (self-link rejected; help text: "Linked subjects run in the same period"), list of links with remove, **Save / Update Class**.
 
-### `/admin/periods` and `/admin/periods/new|[id]`
-- List: **Add New Period**; columns Period ID, Time (start–end), Fixed (Yes (day) / No); **Edit** / **Delete** (confirm).
-- Form: Period ID, Start Time, End Time (`HH:MM`), **Is this a fixed period?** checkbox (e.g. CCA) + day dropdown (required when checked), **Save / Update Period**.
+### `/admin/periods`, `/admin/periods/new|[id]` and `/admin/periods/fixed/new|[id]`
+- **Fixed periods** section: **Add New Fixed Period**; table Name, Days, Periods, Time (start–end) and **Edit** / **Delete** (confirm).
+- Fixed-period form: Name, Days (Mon–Sat checkboxes), Periods (checkboxes), **Save / Update Fixed Period**. A fixed block is placed for every class on each chosen day+period with no teacher. CCA uses subject `S_CCA`; other names use `F_` + name slug.
+- **Periods** section: **Add New Period**; columns Period ID, Time (start–end), **Edit** / **Delete** (confirm).
+- Period form: Period ID, Start Time, End Time (`HH:MM`), **Save / Update Period**.
 
 ### `/admin/substitutions`
 - **Add Teacher to Absent List:** teacher dropdown + **+ Add**.
@@ -82,7 +84,7 @@ Plain look everywhere: white background, black text, black buttons (white text),
 ### `/join/[secret]` (teacher form)
 - Title "Teacher details", one line of instructions.
 - If submissions are closed or the link is invalid: a plain message instead of the form.
-- Fields: **Name**; **Class teacher of** (optional dropdown); **Class + Subject rows** (dropdowns, **+ Add row**, remove; subject dropdown has **Other** to type a new subject and hides the built-in CCA / Study Period / Proxy subjects); **Weekly availability** grid with **Apply Monday to All**.
+- Fields: **Name**; **Class teacher of** (optional dropdown); **Class + Subject rows** (dropdowns, **+ Add row**, remove; the subject dropdown starts on **Select subject...**, hides the built-in CCA / Study Period / Proxy subjects and fixed-block subjects, and **Other…** reveals an inline **Subject name** text box; names are trimmed/normalised); **Weekly availability** grid with fixed blocks locked and **Apply Monday to All**.
 - **Submit** button. After: "Sent to the admin for approval."
 - **Already submitted? Edit** button: opens a search box. The teacher types a name, a subject or a number; a list pops up with columns **No.**, **Name**, **Subject(s)** (Pending entries show "Pending" for No.). Tapping a row fills the form with that entry. **Submit changes** sends a change request: "Sent to the admin for approval."
 
@@ -96,6 +98,6 @@ Plain look everywhere: white background, black text, black buttons (white text),
 - Substituted views say "No substitutions generated" if the admin has not generated any.
 
 ## PDF (class-wise)
-- Landscape A4. One class per page: heading with the class name, then the grid (days as rows, periods as columns, subject then teacher in each cell, linked subjects stacked, `CCA`/`Proxy` black with white text).
+- Landscape A4. One class per page: heading with the class name, then the grid (days as rows, periods as columns, subject then teacher in each cell, linked subjects stacked, fixed blocks/`Proxy` black with white text).
 - **This class:** one page. **All classes:** one page per class in a single file.
 - Substituted view: changed cells light yellow.

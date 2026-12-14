@@ -24,24 +24,33 @@ is now configured in Vercel, so invite pages can use it.
   creates + seeds the sheet on the first sign-in behind a "Setting up your timetable…" state and
   reuses it afterwards. `lib/ensure-sheet.ts` + `lib/test-setup.ts` (`npm run test:setup`) pin
   the 48-class / 8-period defaults and sheet reuse.
-- `lib/sheets.ts`: find/create the data sheet, tag it, all tabs + headers, seed system subjects
-  plus default classes/periods, share on/off via the Drive permissions API.
+- `lib/sheets.ts`: find/create the data sheet, tag it, all tabs + headers (including
+  `FixedPeriods`; missing tabs are added to older sheets), seed system subjects plus default
+  classes/periods/fixed blocks, share on/off via the Drive permissions API.
 - `lib/data.ts`: one `batchGet` → `SchoolData` (+ timetable, absent list, meta), 30 s cache
   cleared on write, batch writes, id helpers. `lib/test-data.ts` mapping test passes.
 - Master generation, substitutions, linked subjects and class-teacher warnings (existing
   `lib/scheduler.ts`, `lib/substitution.ts`, `lib/demo.ts`).
 - Admin pages: details menu, teachers (list/new/edit/delete with availability grid),
-  classes (+ linked subjects), periods (fixed-day validation), generate, substitutions,
-  views (4 modes) with CSV + class-wise PDF (jsPDF, client-side), share.
+  classes (+ linked subjects), periods (plain timings plus a Fixed periods section), generate,
+  substitutions, views (4 modes) with CSV + class-wise PDF (jsPDF, client-side), share.
 - `lib/kv.ts` + invite/pending: create/regenerate/revoke link, open/close submissions,
   public `/join/[secret]` form with availability grid and "Already submitted? Edit"
   search, Pending queue with Approve / Edit / Reject / Approve all and old-vs-new view.
 - Public viewer `/v/[sheetId]` + `/v/[sheetId]/[mode]` (API-key reads, 60 s cache, no login).
-- Default data: new sheets seeded with classes 1A–12D and periods P1–P8 (lunch 11:00–11:30
-  skipped, P1/P2 fixed Saturday for CCA); idempotent **Load default classes and periods** button
-  on `/admin/details`. Invite subject dropdown hides `S_CCA`/`S_STUDY`/`S_PROXY`; invite KV
-  snapshot auto-refreshes on data changes and each `/admin/teachers` load; empty classes/periods
-  shows a clear message.
+- Default data: new sheets seeded with classes 1A–12D, periods P1–P8 (lunch 11:00–11:30
+  skipped) and CCA fixed blocks on Saturday P1/P2 in the `FixedPeriods` tab; idempotent
+  **Load default classes and periods** button on `/admin/details`. Older sheets with
+  `Periods.fixed_day` are migrated to CCA `FixedPeriods` rows. Fixed blocks are always placed
+  for every class with no teacher, so teacher edits/deletes never remove them.
+- Teacher form: subject dropdown starts on **Select subject...**, hides system and fixed-block
+  subjects; **Other…** shows an inline **Subject name** box (no browser prompt), names are
+  trimmed/normalised, duplicate rows are ignored, and fixed slots are greyed/locked on the
+  availability grid. Pending cards flag a typed subject that already exists (including CCA).
+  Invite KV snapshot auto-refreshes on data changes and each `/admin/teachers` load; empty
+  classes/periods shows a clear message. `npm run test:fixed` covers fixed-block generation,
+  substitution and migration; `npm run test:e2e` (Playwright) covers the inline subject box,
+  exclusions, trimming and the duplicate-subject flag.
 - README, `.env.example`, `.gitignore`, `.env.local` (with generated `AUTH_SECRET`).
 - Production smoke test (both domains): `/` 200 public home (intro + Admin sign-in), `/admin`
   302 → `/login` when signed out, `/login` 200 with Google sign-in, `/join/invalidsecret` 200

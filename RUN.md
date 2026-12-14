@@ -63,7 +63,9 @@ Do all of this before any real coding, because the owner may leave soon.
 - Move/keep `lib/` as is; add path alias; add `lib/env.ts` that reads env vars and gives clear errors.
 - Auth.js (next-auth v5) with the Google provider, scopes `openid email profile https://www.googleapis.com/auth/drive.file`, `access_type=offline`, `prompt=consent`; store/refresh the access token in the server session (JWT callback). Any Google account may sign in; each admin's data is isolated in a sheet in that account's own Drive (no allow-list).
 - `middleware.ts` protecting `/admin/*` and admin APIs; `/login`, `/join/*`, `/v/*` public.
-- `lib/sheets.ts`: `findSheet()` (Drive search for the app-created file tagged with an app property), `createSheet()` (all tabs and headers from `planning.md` section 3, seed S_CCA/S_STUDY/S_PROXY in Subjects), `getOrCreateSheet()`, `getSheetsClient(session)`.
+- `lib/sheets.ts`: `findSheet()` (Drive search for the app-created file tagged with an app property), 
+`createSheet()` (all tabs and headers from `planning.md` section 3, seed S_CCA/S_STUDY/S_PROXY in Subjects plus default classes/periods and CCA fixed blocks), 
+`getOrCreateSheet()`, `getSheetsClient(session)`.
 - Pages: `/login`, `/` (admin home) per `ui.md`.
 
 ### C2 — Data layer
@@ -72,7 +74,9 @@ Do all of this before any real coding, because the owner may leave soon.
 - A pure-function test script (`npm run test:lib`, using tsx) for row ⇄ SchoolData mapping, with fake rows.
 
 ### C3 — Admin pages: teachers, classes, periods
-- Everything in `ui.md` for `/admin/details`, `/admin/teachers` (+ new/[id] form with assignments and the availability grid), `/admin/classes` (+ linked subjects), `/admin/periods`. Delete asks for confirmation. Validation as in v1 (fixed period needs a day, self-link rejected, new subject prompts to create).
+- Everything in `ui.md` for `/admin/details`, `/admin/teachers` (+ new/[id] form with assignments and the
+availability grid), `/admin/classes` (+ linked subjects), `/admin/periods` (+ Fixed periods section). Delete asks for confirmation. Validation
+as in v1 (self-link rejected, new subject prompts to create).
 - Leave the teacher-invite box on the teachers list as a stub until C6.
 
 ### C4 — Generate and substitutions

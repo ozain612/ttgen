@@ -77,7 +77,7 @@ Home
 
 ### Add / Edit Period (form)
 - **Period ID**, **Start Time**, **End Time** (`HH:MM`).
-- **Is this a fixed period?** (e.g. CCA) checkbox. If yes, choose the **day** it applies to. A fixed period requires a day.
+- Fixed blocks are managed separately (name, days, periods) and always placed for every class.
 - **Save / Update Period**.
 
 ### Manage Substitutions
@@ -103,7 +103,7 @@ Home
 ### Master Timetable Generation
 Heuristic scheduler (`timetable_generator.py`). For every class it:
 1. Clears the old timetable.
-2. Books **fixed periods** (e.g. CCA) on their fixed day for all classes.
+2. Books **fixed blocks** (e.g. CCA) on their chosen days/periods for all classes.
 3. Gives each **class teacher** a period with their own class in the first period of each day.
 4. Fills remaining slots per class/day/period:
    - first with an **assigned subject teacher** who is available and free,

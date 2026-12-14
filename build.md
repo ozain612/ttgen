@@ -51,13 +51,13 @@ ttgen/
 2. Auth.js Google provider with scopes `openid email profile https://www.googleapis.com/auth/drive.file`; request offline access so the token refreshes. Keep the access token in the session on the server only.
 3. `lib/sheets.ts`:
    - `findSheet()`: Drive search for the app-created "Timetable Generator Data" file (tag it with an app property on creation).
-   - `createSheet()`: create the spreadsheet with all tabs and header rows from `planning.md` section 3; seed Subjects with `S_CCA`, `S_STUDY`, `S_PROXY`.
+   - `createSheet()`: create the spreadsheet with all tabs and header rows from `planning.md` section 3; seed Subjects with `S_CCA`, `S_STUDY`, `S_PROXY`, plus the default classes/periods and CCA fixed blocks.
    - `getOrCreateSheet()`: used after login.
 4. Acceptance: first login creates the sheet in the admin's Drive seeded with the default classes/periods and shows a "Setting up your timetable…" state until it is ready; second login reuses the same sheet (never a second one).
 
 ### Step 2 — Admin pages
-1. `lib/data.ts`: load all tabs into a `SchoolData` (periods sorted in school order, availability as `teacherId|day|periodId` keys) and write changes back.
-2. Load ClassLinks into `SchoolData.links`. A timetable slot can hold several entries (linked subjects): in all views, CSV and PDF show each subject with its teacher in the same cell. Build the v1 screens as pages (see `UI_AND_FEATURES.md`): Manage Teachers (add/edit/delete; class teacher; subject assignments with create-subject-on-the-fly; availability grid with "Apply Monday to All"), Manage Classes (linked subjects, self-link rejected), Manage Class Timings (fixed period requires a day).
+1. `lib/data.ts`: load all tabs into a `SchoolData` (periods sorted in school order, fixed blocks from `FixedPeriods`, availability as `teacherId|day|periodId` keys) and write changes back. Old sheets with `Periods.fixed_day` are migrated to CCA `FixedPeriods` rows and the column is cleared.
+2. Load ClassLinks into `SchoolData.links`. A timetable slot can hold several entries (linked subjects): in all views, CSV and PDF show each subject with its teacher in the same cell. Build the v1 screens as pages (see `UI_AND_FEATURES.md`): Manage Teachers (add/edit/delete; class teacher; subject assignments with create-subject-on-the-fly; availability grid with "Apply Monday to All"), Manage Classes (linked subjects, self-link rejected), Manage Class Timings (periods plus a Fixed periods section: name, days, periods, always placed for every class).
 3. Generate Master Timetable: confirm, then `generateBest(data)`, write MasterTimetable in one `batchUpdate`, store seed and score in Meta, show study/proxy counts and the run's `warnings` list (class teacher unavailable, linked teacher missing).
 4. Manage Substitutions: AbsentList add/delete; generate with `runSubstitution(master, absentIds, data)`; write TempTimetable.
 5. View Timetables: by class, by teacher, substituted by class (changed cells yellow, only classes with a change listed), substituted by teacher (report with `Cover: …`). Each cell: subject on line 1, teacher (or class in teacher view) on line 2. CSV export as in v1.
@@ -75,7 +75,7 @@ ttgen/
 2. `/v/[sheetId]`: server components read the sheet with `GOOGLE_API_KEY`, cached (revalidate ~60 s). Pages: master by class, master by teacher, substituted by class, substituted by teacher. No edit controls. Footer: "Request a change: contact admin".
 
 ### Step 5 — PDF
-1. `lib/pdf.ts` with jsPDF + autotable, landscape A4: days as rows, periods as columns, subject on line 1 and teacher on line 2. `CCA`/`Proxy` cells black with white text.
+1. `lib/pdf.ts` with jsPDF + autotable, landscape A4: days as rows, periods as columns, subject on line 1 and teacher on line 2. Fixed blocks/`Proxy` cells black with white text.
 2. Buttons: **Download this class** and **Download all classes** (one page per class). Also on the substituted view with changed cells highlighted. Available in both admin and viewer pages. Runs client-side.
 
 ## Environment variables

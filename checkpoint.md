@@ -1,7 +1,7 @@
 # ttgen — checkpoint
 
-Last updated: 2026-12-14 (any Google account + per-sheet isolation)
-Current checkpoint: C11 done (multi-admin isolation deployed)
+Last updated: 2026-12-14 (fixed periods tab + inline Other subject)
+Current checkpoint: C12 done (fixed periods + join fixes deployed)
 Production URLs: https://ttgen-delta.vercel.app  and  https://ttgen.phelwick.pro
 Repo: https://github.com/ozain612/ttgen
 
@@ -20,6 +20,7 @@ Repo: https://github.com/ozain612/ttgen
 | C9 | Wrap-up | DONE | c840438 |
 | C10 | Public home, `/admin` dashboard, first-sign-in setup | DONE | b4bc274 |
 | C11 | Any Google account + per-sheet isolation; remove ADMIN_EMAIL | DONE | f25755e |
+| C12 | FixedPeriods tab + fixed blocks; inline "Other" subject + near-duplicate flag; Playwright tests | DONE | 8833288 |
 
 Status values: TODO, IN PROGRESS, DONE, BLOCKED.
 
@@ -43,10 +44,12 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
 ## Gotchas fixed this run (so they don't recur)
 - Project Node.js version was `26.x` (discontinued) → set to `24.x` via API, and pinned
   `engines.node = "24.x"` in `package.json`. Until fixed, every Vercel build was BLOCKED/stuck.
-- Vercel's GitHub deploy requires the commit email to match a GitHub account. Commits authored
-  as `omarzainatschool@gmail.com` were blocked ("could not be matched to a GitHub account"), so
-  the git author is now `ozain612 <ozain612@gmail.com>` (the repo owner's GitHub email). Keep
-  pushing with that identity. CLI deploys (`vercel deploy --prod --yes`) bypass this check.
+- Vercel's GitHub deploy requires the commit email to match a GitHub account. The C12 commit
+  was made as `omarzainatschool@gmail.com` per request, so its GitHub-triggered deploy was
+  **blocked** ("GitHub couldn't verify an account for the commit"); the CLI deploy shipped it.
+  Switch the author back to `ozain612 <ozain612@gmail.com>` if you need GitHub auto-deploys.
+- `vercel deploy --prod --yes` first failed `Error: Not authorized` in this session; adding
+  `--scope omarzainatschool-7280s-projects` fixed it. Keep using `Start-Job` + `--scope`.
 - Added `*.log` to `.gitignore`.
 
 ## Decisions
@@ -58,6 +61,17 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   views/report can be rendered without recomputing.
 - Teacher invite snapshot (KV) stores each approved teacher's rows + availability so the public
   "Already submitted? Edit" search pre-fills and shows old-vs-new change requests.
+- Fixed periods moved out of `Periods.fixed_day` into a `FixedPeriods` tab (`name, day, period_id`,
+  one row per day+period). `Period.fixedDay` is kept only as a legacy input and migrated to CCA
+  rows on load; older sheets get the missing tab via `ensureTabs()`. The scheduler always books
+  fixed blocks first for every class with `teacherId: null` and the substitution step never
+  touches them. `fixedSubjectId()` = `S_CCA` for `CCA`, else `F_` + name slug.
+- PART 1 limited to the public form: `/join` subject dropdown starts on `Select subject...`,
+  `Other…` shows an inline text box (no `window.prompt`), names are trimmed/normalised, system
+  and fixed-block subject ids are hidden, duplicate rows are dropped, and Pending flags a typed
+  subject that already exists. The admin-side `TeacherForm` still uses its old prompt.
+- Added dev-only `/dev/invite` harness (`notFound()` in production) so Playwright can test the
+  form without Google sign-in (`npm run test:e2e`, chromium).
 - `writeTab` = values.clear + values.update per tab (single admin, last write wins); timetable +
   Meta + AbsentList written in one `batchUpdate`.
 - Invite availability stored as `day|periodId`, converted to `teacherId|day|periodId` on approval.
@@ -151,6 +165,21 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   `/login`, `/login` 200 with Google sign-in and no "not the admin" text,
   `/join/invalidsecret` 200, `/v/invalidsheet[/class]` 200. Redis KV vars are present in Vercel
   (Production + Preview); real invites still need a signed-in end-to-end test.
+- 2026-12-14 C12 fixed periods + join fixes (commit 8833288, authored
+  `omarzainatschool@gmail.com` as requested): moved fixed periods to a `FixedPeriods` tab and
+  `SchoolData.fixedBlocks`, always placed first for every class with no teacher; legacy
+  `Periods.fixed_day` migrates to CCA rows and missing tabs are auto-added. New fixed-period
+  CRUD pages and an availability grid that locks fixed cells; substitution and teacher edits can
+  no longer remove them. `/join` now shows an inline **Subject name** box for **Other…** (no
+  browser prompt), hides system/fixed ids, normalises names, drops duplicate rows, and Pending
+  warns when a typed subject already exists. Added `test:fixed`, Playwright config + dev-only
+  `/dev/invite` harness, and `test:e2e` (2 passing). `tsc` clean; `test:lib`, `test:fixed`,
+  `test:setup`, `test:isolation`, `demo` pass; `next build` OK (20 routes; `/dev/invite` 404s in
+  production). GitHub-triggered deploy was **blocked** (commit email not matched); CLI deploy
+  with `--scope omarzainatschool-7280s-projects` went **Ready in ~3m** and aliased both domains.
+  Live smoke (both domains): `/` 200, `/login` 200, `/join/invalidsecret` 200,
+  `/v/invalidsheet` 200, `/dev/invite` 404. Still needs a signed-in live test of seed/migration
+  and the invite/Pending flow.
 
 ## How to resume after a crash
 Run the same command again from this folder. It reads this file and continues from the first checkpoint that is not DONE.
