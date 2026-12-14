@@ -29,6 +29,11 @@ a friendly Redis message; the rest of the app works.
   public `/join/[secret]` form with availability grid and "Already submitted? Edit"
   search, Pending queue with Approve / Edit / Reject / Approve all and old-vs-new view.
 - Public viewer `/v/[sheetId]` + `/v/[sheetId]/[mode]` (API-key reads, 60 s cache, no login).
+- Default data: new sheets seeded with classes 1A–12D and periods P1–P8 (lunch 11:00–11:30
+  skipped, P1/P2 fixed Saturday for CCA); idempotent **Load default classes and periods** button
+  on `/admin/details`. Invite subject dropdown hides `S_CCA`/`S_STUDY`/`S_PROXY`; invite KV
+  snapshot auto-refreshes on data changes and each `/admin/teachers` load; empty classes/periods
+  shows a clear message.
 - README, `.env.example`, `.gitignore`, `.env.local` (with generated `AUTH_SECRET`).
 - Local production smoke test: `/login` 200, `/` → 307 redirect, `/join/invalid` 200
   friendly, `/v/invalid` 200 friendly, `/v/invalid/class` 200 friendly.

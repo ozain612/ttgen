@@ -1,6 +1,6 @@
 # ttgen — checkpoint
 
-Last updated: 2026-12-14 (C8 deployed with Google creds live)
+Last updated: 2026-12-14 (defaults + invite auto-refresh)
 Current checkpoint: C8 done (waiting on Redis only)
 Production URLs: https://ttgen-delta.vercel.app  and  https://ttgen.phelwick.pro
 Repo: https://github.com/ozain612/ttgen
@@ -61,6 +61,10 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
 - Invite availability stored as `day|periodId`, converted to `teacherId|day|periodId` on approval.
 - "Other subject" in the invite form is stored as a name (empty id); created in the sheet on approval.
 - PDFs/CSV run client-side (jsPDF + autotable).
+- Default classes/periods live in `lib/defaults.ts`. New sheets get them at creation; the
+  admin button appends only missing ids (idempotent, never overwrites/deletes).
+- Invite snapshot is derived from the sheet on demand (`lib/invite-snapshot.ts`) and refreshed
+  after data changes and on each `/admin/teachers` load; only `secret` + `open` are preserved.
 
 ## Blockers
 - None for build/deploy. Google + Redis credentials are owner-provided (see manual steps).
@@ -86,6 +90,18 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   Live smoke test on both domains: `/login` 200 and shows Google sign-in (creds live),
   `/` 307, `/join/invalidsecret` 200 (Redis message), `/v/invalidsheet` 200. Aliases include
   `ttgen-delta.vercel.app`, `ttgen.phelwick.pro`, `ttgen-omarzainatschool-7280s-projects.vercel.app`.
+- 2026-12-14 defaults + invites (commit 594db8f): added `lib/defaults.ts` (classes 1A..12D = 48;
+  periods P1..P8, lunch 11:00-11:30 skipped, P1/P2 fixed Saturday for CCA). New sheets are seeded
+  with these in `createSheet`; `/admin/details` has an idempotent **Load default classes and
+  periods** button (`loadDefaults` action) that only appends missing ids and never overwrites or
+  deletes. `/join` subject dropdown hides `S_CCA`/`S_STUDY`/`S_PROXY`. Invite KV snapshot now
+  auto-refreshes via `lib/invite-snapshot.ts` after any class/period/subject/teacher change and on
+  every `/admin/teachers` load (secret + open preserved, so links never need regenerating). Form
+  shows "The admin has not set up classes/periods yet" and disables submit when empty.
+  Typecheck + `test:lib` + `npm run build` pass. Generation with 48 classes / 8 periods / 288
+  assignments: 2304/2304 entries, 0 warnings, 40 iterations in **406 ms**. Redeployed **Ready in
+  59s**; live smoke test: `/login` 200 (Google sign-in), `/` 307, admin pages 302→`/login`,
+  `/join/invalidsecret` 200, `/v/invalidsheet[/class]` 200.
 
 ## How to resume after a crash
 Run the same command again from this folder. It reads this file and continues from the first checkpoint that is not DONE.
