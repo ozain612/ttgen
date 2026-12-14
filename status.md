@@ -7,16 +7,19 @@ _Last updated: 2026-12-14_
 The web app is built and **deployed** at **https://ttgen-delta.vercel.app** (also
 **https://ttgen.phelwick.pro**). All screens from `ui.md` exist, wired to Google Sheets and
 the ported scheduler. It builds and typechecks cleanly and passes a production smoke test.
-Google OAuth + API creds and `ADMIN_EMAIL` are set in Vercel (prod + preview), so the login
-page now shows Google sign-in. Only Upstash Redis is still unconfigured, so invite pages show
-a friendly Redis message; the rest of the app works.
+Google OAuth + API creds are set in Vercel (prod + preview); there is no admin
+allow-list, so any Google account can sign in and gets its own isolated sheet. Redis
+is now configured in Vercel, so invite pages can use it.
 
 ## Done
 
 - Next.js app (App Router, TypeScript, `@/*` alias) in this folder, plain black-and-white UI.
 - Auth.js (next-auth v5) Google sign-in, `drive.file` scope, offline access; access token
-  refreshed in the JWT callback; `ADMIN_EMAIL` allow-list; `/admin` and `/admin/*` protected by
-  middleware; sign-in returns to `/admin`.
+  refreshed in the JWT callback; no `ADMIN_EMAIL` allow-list (any Google account is admin of
+  its own data); `/admin` and `/admin/*` protected by middleware; sign-in returns to `/admin`.
+- Per-admin isolation: no global sheet-id cache; the 30 s admin cache is keyed by sheet id
+  (`lib/ttl-cache.ts`); invites/Pending live under per-sheet KV keys; the public viewer reads
+  by sheet id. `npm run test:isolation` covers the cache keying.
 - Public home at `/` (intro + black Admin sign-in button); dashboard moved to `/admin`, which
   creates + seeds the sheet on the first sign-in behind a "Setting up your timetable…" state and
   reuses it afterwards. `lib/ensure-sheet.ts` + `lib/test-setup.ts` (`npm run test:setup`) pin
@@ -46,21 +49,19 @@ a friendly Redis message; the rest of the app works.
 
 ## Not done / blocked
 
-- Upstash Redis is not connected yet, so real teacher invites / Pending edits have not been
-  exercised end to end. The code paths build and the pages render their friendly fallback.
+- Real teacher invites / Pending edits have not been exercised end to end yet (Redis is
+  configured in Vercel now, so this needs a signed-in test).
 - Real sheet generation via Google has not been exercised against a live account yet (creds
-  are wired; do a first sign-in to confirm).
+  are wired; do a first sign-in to confirm create + reuse and the multi-admin isolation).
 
 ## Needed from the owner
 
-1. Create/connect Upstash Redis (accept the Vercel integration terms in the browser, or
-   Vercel → Storage → Upstash) so `KV_REST_API_URL` / `KV_REST_API_TOKEN` get set; then redeploy
-   (`vercel deploy --prod --yes`). 
-2. Sign in at https://ttgen-delta.vercel.app (this domain is the registered OAuth redirect),
-   click **Create teacher invite link**, test an invite + approval, then turn on **Share** and
-   open `/v/<sheet-id>`. To use https://ttgen.phelwick.pro for login, add its
-   `/api/auth/callback/google` URI in Google Console first.
-3. Push commits with git author `ozain612@gmail.com` (the repo owner's GitHub email) so the
+1. Sign in at https://ttgen-delta.vercel.app (this domain is the registered OAuth redirect),
+   confirm the first-sign-in setup creates the seed sheet, click **Create teacher invite link**,
+   test an invite + approval, then turn on **Share** and open `/v/<sheet-id>`. To use
+   https://ttgen.phelwick.pro for login, add its `/api/auth/callback/google` URI in Google
+   Console first.
+2. Push commits with git author `ozain612@gmail.com` (the repo owner's GitHub email) so the
    Vercel GitHub deploy can match it; `omarzainatschool@gmail.com` was blocked as unmatched
    ("could not be matched to a GitHub account"). Node is pinned to `24.x`.
 

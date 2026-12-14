@@ -97,13 +97,10 @@ export async function createSheet(): Promise<string> {
   return sheetId;
 }
 
-let cachedSheetId: string | null = null;
-
+// No global id cache: findSheet/createSheet use the signed-in user's token, so a
+// cached id on a warm instance could point another admin at the wrong sheet.
 export async function getOrCreateSheet(): Promise<string> {
-  if (cachedSheetId) return cachedSheetId;
-  const id = await ensureSheet(findSheet, createSheet);
-  cachedSheetId = id;
-  return id;
+  return ensureSheet(findSheet, createSheet);
 }
 
 export async function getSpreadsheetUrl(sheetId: string) {

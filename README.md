@@ -7,7 +7,7 @@ share link lets everyone view timetables.
 
 ## What it does
 
-- Admin signs in with Google (only `ADMIN_EMAIL`, if set).
+- Any Google account can sign in as an admin of its own timetable.
 - On first login the app creates **"Timetable Generator Data"** in the admin's Drive
   with all tabs and headers, and reuses it afterwards.
 - Manage teachers (with weekly availability + subject assignments), classes
@@ -30,7 +30,6 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 AUTH_SECRET=              # random: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 GOOGLE_API_KEY=           # viewer reads of the shared sheet (restrict to Sheets API)
-ADMIN_EMAIL=              # optional: only this Google account may be admin
 KV_REST_API_URL=          # or UPSTASH_REDIS_REST_URL   (teacher invites only)
 KV_REST_API_TOKEN=        # or UPSTASH_REDIS_REST_TOKEN
 ```
@@ -63,6 +62,8 @@ Other scripts:
 ```
 npm run build      # production build
 npm run test:lib   # asserts the sheet-row <-> SchoolData mapping
+npm run test:setup # default classes/periods + sheet reuse
+npm run test:isolation # per-sheet cache keying
 npm run demo       # scheduler comparison + clash check on a synthetic school
 ```
 

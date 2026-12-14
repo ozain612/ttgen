@@ -28,17 +28,16 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
    `https://ttgen-delta.vercel.app/api/auth/callback/google` and
    `http://localhost:3000/api/auth/callback/google`. If you log in via the custom domain,
    also add `https://ttgen.phelwick.pro/api/auth/callback/google` in Google Console.
-2. **Env vars** — DONE. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY`,
-   `ADMIN_EMAIL` (= omarzainatschool@gmail.com) and `AUTH_SECRET` are set in Vercel
-   Production + Preview and in `.env.local`, and the live deployment sees them.
-3. **Redis for teacher invites / Pending** — STILL NEEDED. The CLI integration needs terms
-   accepted in a browser. Open this and accept terms, then finish:
-   https://vercel.com/omarzainatschool-7280s-projects/~/integrations/accept-terms/upstash
-   (or Vercel → Storage → create Upstash Redis and connect to `ttgen`). This sets
-   `KV_REST_API_URL` / `KV_REST_API_TOKEN` automatically; then redeploy. Without it, invite
-   pages show a friendly Redis message and the rest of the app works.
-4. After Redis: sign in once, click **Create teacher invite link**, submit a test invite
-   and approve it, then turn on **Share** and open `/v/<sheet-id>`.
+2. **Env vars** — DONE. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY` and
+   `AUTH_SECRET` are set in Vercel Production + Preview and in `.env.local`. `ADMIN_EMAIL` was
+   removed from the code, `.env.local` and Vercel (any Google account is now an admin of its own
+   sheet).
+3. **Redis for teacher invites / Pending** — DONE. `KV_REST_API_URL` / `KV_REST_API_TOKEN`
+   (and the Upstash variants) are set in Vercel Production + Preview; the local `.env.local`
+   placeholders are empty, which is fine for builds. Real invites still need a signed-in test.
+4. Next: sign in once, confirm the first-sign-in setup seeded the sheet, click **Create teacher
+   invite link**, submit a test invite and approve it, then turn on **Share** and open
+   `/v/<sheet-id>`.
 
 ## Gotchas fixed this run (so they don't recur)
 - Project Node.js version was `26.x` (discontinued) → set to `24.x` via API, and pinned
@@ -74,6 +73,10 @@ Status values: TODO, IN PROGRESS, DONE, BLOCKED.
   in dependency-free `lib/ensure-sheet.ts`, tested by `npm run test:setup` (48 classes, 8
   periods, reuse). Route-level loading files were avoided so nested admin pages do not flash
   the setup state.
+- No `ADMIN_EMAIL` allow-list: any Google account signs in and is the admin of its own sheet.
+  Isolation rule: no global sheet-id cache (it made find/create per-token), and the 30 s admin
+  data cache is keyed by sheet id via `lib/ttl-cache.ts` (tested by `npm run test:isolation`).
+  Invite/Pending KV keys were already per sheet id; the viewer reads by sheet id.
 
 ## Blockers
 - None for build/deploy. Google + Redis credentials are owner-provided (see manual steps).

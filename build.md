@@ -11,7 +11,7 @@ Instructions for building ttgen (Timetable Generator v2.0). Read `planning.md` f
 - Never store the admin's Google refresh token outside the Auth.js session.
 - Teacher invite submissions go to Vercel KV/Upstash (Pending), never directly into the sheet.
 - Read each sheet tab with one `batchGet`; write the timetable with one `batchUpdate`. Cache reads briefly.
-- Admin routes must check the admin session (and `ADMIN_EMAIL` if set). Viewer routes are read-only.
+- Admin routes must check for a signed-in Google session. Any Google account is an admin of its own data; every read/write and cache must be scoped to that user's sheet id. Viewer routes are read-only.
 
 ## Target structure
 
@@ -85,7 +85,6 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 AUTH_SECRET=
 GOOGLE_API_KEY=          # viewer reads of the shared sheet
-ADMIN_EMAIL=             # optional: only this Google account may be admin
 KV_REST_API_URL=         # or UPSTASH_REDIS_REST_URL
 KV_REST_API_TOKEN=
 ```
@@ -96,6 +95,7 @@ Google Cloud setup (one time): create a project, enable the Sheets API and Drive
 
 - `npx tsx lib/demo.ts` runs the scheduler comparison (v1-style single run vs best-of-40) and a clash check on a synthetic school.
 - `npm run test:setup` checks the 48 default classes, 8 default periods and that an existing sheet is reused instead of created again.
+- `npm run test:isolation` checks that the 30 s admin cache is keyed per sheet id, so two admins on one warm instance never share data.
 - Test with real data once the admin pages exist: generate, check no teacher or class is double-booked, run a substitution for two absent teachers, confirm no absent teacher still has a lesson.
 
 ## Done when

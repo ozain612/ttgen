@@ -12,8 +12,8 @@ Plain look everywhere: white background, black text, black buttons (white text),
 
 ### `/login`
 - Title "ttgen" and one line: "Admin sign-in".
-- **Sign in with Google** button. After sign-in it goes to `/admin`.
-- If the Google account is not the allowed admin: "This account is not the admin."
+- **Sign in with Google** button. After sign-in it always goes to `/admin`.
+- Any Google account can sign in; each one gets its own data sheet in its own Drive (created on first sign-in, reused afterwards).
 
 ### `/` Home (public)
 - Title "ttgen", one line: "Timetable generator for schools."

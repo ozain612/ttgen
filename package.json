@@ -10,6 +10,7 @@
     "lint": "next lint",
     "test:lib": "tsx lib/test-data.ts",
     "test:setup": "tsx lib/test-setup.ts",
+    "test:isolation": "tsx lib/test-isolation.ts",
     "demo": "tsx lib/demo.ts"
   },
   "dependencies": {

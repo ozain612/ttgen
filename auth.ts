@@ -47,11 +47,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async signIn({ user }: any) {
-      const admin = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-      if (admin && user.email?.toLowerCase() !== admin) return false;
-      return true;
-    },
     async jwt({ token, account }: any) {
       if (account) {
         token.accessToken = account.access_token;

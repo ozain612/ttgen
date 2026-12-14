@@ -17,6 +17,7 @@ Web version of the v1 Tkinter + MariaDB Timetable Generator. This file is the sp
 | **Everyone else** | None | Read-only: view timetables, download PDFs via the share link |
 
 - Only the admin logs in. Others who want a change contact the admin (put a "Request a change: contact admin" line in the viewer footer).
+- Any Google account may sign in; each admin's data is isolated in a sheet in that account's own Drive. Admin reads/writes and caches are keyed by sheet id, and invites/Pending are stored under per-sheet KV keys, so one admin can never see another's data.
 - Edit routes must not be reachable without the admin session.
 
 ## 3. Data: Google Sheets in the admin's own Drive
@@ -121,7 +122,7 @@ UI does not matter. Plain white background, black text, **black buttons**, plain
 
 Next.js (App Router, TypeScript) on Vercel · Auth.js with Google provider · `googleapis` · Vercel KV/Upstash (invite + pending only) · jsPDF + autotable.
 
-Env vars: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`, `GOOGLE_API_KEY` (viewer reads), `KV_*` / `UPSTASH_*`, `ADMIN_EMAIL` (optional allow-list so only that Google account can be admin).
+Env vars: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`, `GOOGLE_API_KEY` (viewer reads), `KV_*` / `UPSTASH_*`. There is no `ADMIN_EMAIL` allow-list: any Google account can sign in and gets its own isolated data sheet.
 
 ## 11. Build order
 

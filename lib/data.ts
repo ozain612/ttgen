@@ -14,6 +14,7 @@ import {
   getPublicSheetClient,
 } from "./sheets";
 import type { Change } from "./substitution";
+import { createTtlCache } from "./ttl-cache";
 
 export type Row = Record<string, string>;
 
@@ -165,26 +166,27 @@ export function parseTabs(sheetId: string, map: Map<string, string[][]>): Loaded
   };
 }
 
-/* ------------------------- admin read (OAuth, cached 30s) ------------------------ */
+/* --------------------- admin read (OAuth, cached 30s per sheet) -------------------- */
 
-let adminCache: { at: number; value: LoadedData } | null = null;
+const adminCache = createTtlCache<LoadedData>(30_000);
 
-export function invalidateCache() {
-  adminCache = null;
+export function invalidateCache(sheetId?: string) {
+  adminCache.clear(sheetId);
 }
 
 export async function loadAll(force = false): Promise<LoadedData> {
-  if (!force && adminCache && Date.now() - adminCache.at < 30_000) {
-    return adminCache.value;
+  const sheetId = await getOrCreateSheet();
+  if (!force) {
+    const hit = adminCache.get(sheetId);
+    if (hit) return hit;
   }
   const { sheets } = await getClients();
-  const sheetId = await getOrCreateSheet();
   const res = await sheets.spreadsheets.values.batchGet({
     spreadsheetId: sheetId,
     ranges: TAB_LIST,
   });
   const value = parseTabs(sheetId, tabMap(res.data.valueRanges));
-  adminCache = { at: Date.now(), value };
+  adminCache.set(sheetId, value);
   return value;
 }
 

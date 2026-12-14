@@ -53,7 +53,7 @@ Do all of this before any real coding, because the owner may leave soon.
    > 2. OAuth consent screen: External, app name "ttgen", your email as support/developer contact, scopes: only `.../auth/drive.file` (plus openid/email/profile). Set **Publishing status = In production** (no verification needed for this scope; this stops refresh tokens expiring after 7 days).
    > 3. Credentials → Create **OAuth client ID** → Web application. Authorized redirect URIs: `<PRODUCTION_URL>/api/auth/callback/google` and `http://localhost:3000/api/auth/callback/google`. Copy the **Client ID** and **Client secret**.
    > 4. Credentials → Create **API key**, restrict it to the **Google Sheets API**. Copy it.
-   > 5. Put these in `.env.local` in this folder: `GOOGLE_CLIENT_ID=`, `GOOGLE_CLIENT_SECRET=`, `GOOGLE_API_KEY=`, `ADMIN_EMAIL=<your Google account email>`.
+   > 5. Put these in `.env.local` in this folder: `GOOGLE_CLIENT_ID=`, `GOOGLE_CLIENT_SECRET=`, `GOOGLE_API_KEY=`.
    > 6. Redis (only if I could not create it): Vercel dashboard → Storage → create **Upstash Redis** (free) → connect it to the `ttgen` project. (Or paste its REST URL and token into `.env.local` as `KV_REST_API_URL`, `KV_REST_API_TOKEN`.)
    > I will pick the values up from `.env.local` automatically when I reach the deploy step.
 
@@ -61,7 +61,7 @@ Do all of this before any real coding, because the owner may leave soon.
 
 ### C1 — App foundation and auth
 - Move/keep `lib/` as is; add path alias; add `lib/env.ts` that reads env vars and gives clear errors.
-- Auth.js (next-auth v5) with the Google provider, scopes `openid email profile https://www.googleapis.com/auth/drive.file`, `access_type=offline`, `prompt=consent`; store/refresh the access token in the server session (JWT callback). Only `ADMIN_EMAIL` may sign in as admin (if unset, any signed-in user is admin; log a warning).
+- Auth.js (next-auth v5) with the Google provider, scopes `openid email profile https://www.googleapis.com/auth/drive.file`, `access_type=offline`, `prompt=consent`; store/refresh the access token in the server session (JWT callback). Any Google account may sign in; each admin's data is isolated in a sheet in that account's own Drive (no allow-list).
 - `middleware.ts` protecting `/admin/*` and admin APIs; `/login`, `/join/*`, `/v/*` public.
 - `lib/sheets.ts`: `findSheet()` (Drive search for the app-created file tagged with an app property), `createSheet()` (all tabs and headers from `planning.md` section 3, seed S_CCA/S_STUDY/S_PROXY in Subjects), `getOrCreateSheet()`, `getSheetsClient(session)`.
 - Pages: `/login`, `/` (admin home) per `ui.md`.
