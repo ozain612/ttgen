@@ -1,85 +1,83 @@
-# ttgen — Timetable Generator (web)
+# ttgen: Timetable Generator
 
-A web version of the v1 Tkinter + MariaDB Timetable Generator. Next.js (App Router,
-TypeScript) on Vercel. Core data lives in a Google Sheet in the admin's own Drive;
-a shared invite link lets teachers submit their details for approval; a read-only
-share link lets everyone view timetables.
+**Generates a school timetable and automatically fills in for absent teachers. Nothing to install.**
 
-## What it does
+🔗 **Live: [ttgen-delta.vercel.app](https://ttgen-delta.vercel.app)** · Desktop v1: [ttgen-desktop](https://github.com/ozain612/ttgen-desktop)
 
-- Any Google account can sign in as an admin of its own timetable.
-- On first login the app creates **"Timetable Generator Data"** in the admin's Drive
-  with all tabs and headers, and reuses it afterwards.
-- Manage teachers (with weekly availability + subject assignments), classes
-  (linked/parallel subjects) and class timings (fixed periods such as CCA).
-- Generate the **master timetable** (best-of-N search) and see study/proxy counts and warnings.
-- Manage an absent list and generate a **temporary substitution timetable**.
-- View master/substituted timetables by class and by teacher, export **CSV**, and
-  download **class-wise PDFs** (client-side).
-- Shared **teacher invite link** (`/join/<secret>`) with a Pending review queue
-  (Approve / Edit / Reject / Approve all, change requests).
-- **Share** toggle that makes the sheet "anyone with the link can view"; the public
-  viewer lives at `/v/<sheet-id>`.
+![Timetable preview](screenshots/timetable-preview.png)
 
-## Environment variables
+Making a school timetable by hand is slow, and every teacher absence breaks it. The desktop version has been used at my school since 2025. This web version needs no installation.
 
-See `.env.example`. Put real values in `.env.local`.
+## Automatic substitutions
+Mark a teacher absent and every one of their periods is covered. For each period it tries a teacher who already teaches that class, then any free teacher, and only then a study period. It never picks another absent teacher, tries 25 arrangements and keeps the best, and highlights every change.
 
-```
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-AUTH_SECRET=              # random: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-GOOGLE_API_KEY=           # viewer reads of the shared sheet (restrict to Sheets API)
-KV_REST_API_URL=          # or UPSTASH_REDIS_REST_URL   (teacher invites only)
-KV_REST_API_TOKEN=        # or UPSTASH_REDIS_REST_TOKEN
-```
+![Manage substitutions](screenshots/manage-substitutes.png)
 
-Teacher invites (and the Pending queue) need Redis; without it the app still works
-and shows a friendly message on the invite pages.
+## Highlights
+- **Sign in with any Google account.** Each admin's data lives in a Google Sheet in their own Drive, so I never hold anyone's data.
+- **Share link:** anyone can view timetables and download class-wise PDFs, no login.
+- **Teacher invite link:** teachers enter their own subjects and availability, and the admin approves each one.
+- **Best-of-40 generator:** scores up to 40 candidate timetables and keeps the best. Reproducible from a seed.
+- **Linked elective subjects** scheduled in the same period.
 
-## Google Cloud setup (one time)
+Tested on a demo school of **64 teachers, 8 subjects and 48 classes**: **0 study periods and 0 proxy periods.**
 
-1. Create/select a project and enable **Google Sheets API** and **Google Drive API**.
-2. OAuth consent screen: External, app name "ttgen". Scopes: `.../auth/drive.file`
-   (plus the default openid/email/profile). Set **Publishing status = In production**
-   (no verification is needed for `drive.file`; this keeps refresh tokens from
-   expiring after 7 days).
-3. Create an **OAuth client ID** (Web application). Redirect URIs:
-   `https://<your-app>.vercel.app/api/auth/callback/google` and
-   `http://localhost:3000/api/auth/callback/google`.
-4. Create an **API key**, restricted to the Google Sheets API (used by the viewer).
-5. Create a **free Upstash Redis** store (Vercel → Storage → Upstash) for the invites.
+## Screens
 
-## Run locally
+<table>
+  <tr>
+    <td><img src="screenshots/login-screen.png" alt="Sign in with Google" width="100%"><br>Sign in with Google</td>
+    <td><img src="screenshots/home.png" alt="Home" width="100%"><br>Home: Update Details, Generate Master Timetable, View Timetables, Manage Substitutions, Share</td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/update-details.png" alt="Update Details" width="100%"><br>Update Details: manage teachers, classes and timings, or load the defaults, 1A to 12D, P1 to P8 and CCA</td>
+    <td><img src="screenshots/manage-teachers.png" alt="Teachers" width="100%"><br>Teachers: invite link and teacher list</td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/manage-classes.png" alt="Classes" width="100%"><br>Classes</td>
+    <td><img src="screenshots/manage-class-timing.png" alt="Class timings" width="100%"><br>Class timings: fixed periods like CCA, and regular periods</td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/view-timetables.png" alt="View timetables" width="100%"><br>View timetables: by class or teacher, master or substituted</td>
+    <td><img src="screenshots/pdf-preview.png" alt="PDF export" width="100%"><br>PDF export: a clean class-wise PDF</td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/share-page.png" alt="Share" width="100%"><br>Share: turn public sharing on or off and copy the read-only link</td>
+    <td></td>
+  </tr>
+</table>
 
-```
-npm install
-npm run dev        # http://localhost:3000
-```
+## Run it
+
+Requires **Node 24.x**. Core data lives in a Google Sheet in the admin's own Drive; on first login the app creates **"Timetable Generator Data"** with all tabs and headers and reuses it afterwards.
+
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill in the values:
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: OAuth Web client credentials.
+   - `AUTH_SECRET`: random value, e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+   - `GOOGLE_API_KEY`: restricted to the Google Sheets API, used by the public viewer at `/v/<sheet-id>`.
+   - `KV_REST_API_URL` and `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`): free Upstash Redis store for teacher invites and the Pending review queue. Without these, the app still works and invite pages show a friendly message.
+3. `npm run dev` — open http://localhost:3000.
+
+One-time Google Cloud setup: create/select a project, enable **Google Sheets API** and **Google Drive API**, configure the OAuth consent screen (External, production, `.../auth/drive.file` plus openid/email/profile), create an OAuth client ID (Web application) with redirect URIs `http://localhost:3000/api/auth/callback/google` and `https://<your-app>.vercel.app/api/auth/callback/google`, and create an API key restricted to the Sheets API.
+
+Deploy to Vercel: `vercel login`, `vercel link`, `vercel deploy --prod`; add every variable above in Vercel → Settings → Environment Variables (Production and Preview) and add the production callback URI to the OAuth client.
 
 Other scripts:
 
 ```
-npm run build      # production build
-npm run test:lib   # asserts the sheet-row <-> SchoolData mapping
-npm run test:setup # default classes/periods + sheet reuse
+npm run build          # production build
+npm run test:lib       # sheet-row <-> SchoolData mapping
+npm run test:setup     # default classes/periods + sheet reuse
+npm run test:fixed     # fixed periods
 npm run test:isolation # per-sheet cache keying
-npm run demo       # scheduler comparison + clash check on a synthetic school
+npm run test:e2e       # Playwright tests
+npm run demo           # scheduler comparison + clash check on a synthetic school
 ```
 
-## Deploy to Vercel
+Next.js · TypeScript · Vercel · Google Sheets API
 
-1. `vercel login` (the CLI token must be valid), then `vercel link` and
-   `vercel deploy --prod`.
-2. Add every env var above in Vercel → Settings → Environment Variables
-   (Production and Preview).
-3. Add `https://<your-app>.vercel.app/api/auth/callback/google` to the OAuth client.
+## License
+MIT
 
-## How the admin uses it (6 lines)
-
-1. Sign in with Google; the data sheet is created on first login.
-2. **1. Update Details** → add teachers, classes and class timings.
-3. **2. Generate Master Timetable** → confirm; review any warnings.
-4. **4. Manage Substitutions** → add absent teachers → generate.
-5. **3. View Timetables** → view by class/teacher, download PDF or CSV.
-6. **5. Share** → turn on sharing and copy the viewer link for everyone else.
+*Solo project by Omar Zain Hassan.*
